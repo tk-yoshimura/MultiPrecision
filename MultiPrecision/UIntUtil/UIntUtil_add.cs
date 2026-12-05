@@ -4,8 +4,9 @@ using System.Runtime.Intrinsics;
 namespace MultiPrecision {
     internal static partial class UIntUtil {
         /// <summary>Operate uint32 array a += b</summary>
-        public static void Add(UInt32[] arr_a, UInt32[] arr_b) {
-            uint digits_b = Digits(arr_b);
+        public static void Add(UInt32[] arr_a, UInt32[] arr_b) => Add(arr_a, arr_b, Digits(arr_b));
+
+        internal static void Add(UInt32[] arr_a, UInt32[] arr_b, uint digits_b) {
             if (digits_b == 0u) {
                 return;
             }

@@ -4,8 +4,10 @@ namespace MultiPrecision {
     internal static partial class UIntUtil {
         /// <summary>Operate uint32 array arr_dst -= a * b</summary>
         public static void Fms(UInt32[] arr_dst, UInt32[] arr_a, UInt32[] arr_b) {
-            uint digits_a = Digits(arr_a), digits_b = Digits(arr_b);
+            Fms(arr_dst, arr_a, arr_b, Digits(arr_a), Digits(arr_b));
+        }
 
+        private static void Fms(UInt32[] arr_dst, UInt32[] arr_a, UInt32[] arr_b, uint digits_a, uint digits_b) {
             if (digits_a >= digits_b) {
                 for (uint i = 0; i < (digits_b & (~1u)); i += 2) {
                     Fms(i, digits_a, arr_dst, arr_a, Pack(arr_b[i + 1u], arr_b[i]));
@@ -21,6 +23,18 @@ namespace MultiPrecision {
                 for (uint i = (digits_a & (~1u)); i < digits_a; i++) {
                     Fms(i, digits_b, arr_dst, arr_b, arr_a[i]);
                 }
+            }
+        }
+
+        private static void SubtractProductFrom(UInt32[] accumulator, UInt32[] product) {
+            long borrow = 0;
+            for (int i = 0; i < product.Length; i++) {
+                long difference = (long)accumulator[i] - product[i] - borrow;
+                product[i] = unchecked((UInt32)difference);
+                borrow = difference < 0 ? 1 : 0;
+            }
+            if (borrow != 0) {
+                throw new OverflowException();
             }
         }
 

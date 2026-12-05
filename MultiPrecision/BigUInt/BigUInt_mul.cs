@@ -24,7 +24,7 @@
         public static BigUInt<N> Mul(BigUInt<N> a, BigUInt<N> b) {
             BigUInt<N> ret = Zero;
 
-            UIntUtil.Fma(ret.value, a.value, b.value);
+            Radix2Multiplier.Multiply(ret.value, a.value, b.value);
 
             return ret;
         }
@@ -80,7 +80,7 @@
         public static BigUInt<M> Mul<M>(BigUInt<N> a, BigUInt<N> b) where M : struct, IConstant {
             BigUInt<M> ret = BigUInt<M>.Zero;
 
-            UIntUtil.Fma(ret.value, a.value, b.value);
+            Radix2Multiplier.Multiply(ret.value, a.value, b.value);
 
             return ret;
         }

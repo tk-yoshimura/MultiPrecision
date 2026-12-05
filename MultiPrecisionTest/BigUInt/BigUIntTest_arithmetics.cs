@@ -222,6 +222,38 @@ namespace MultiPrecisionTest.BigUInt {
         }
 
         [TestMethod]
+        public void LargeMulAndFusedProductsTest() {
+            Random random = new(1234);
+            (int left, int right)[] widths = [(128, 127), (128, 128), (129, 129), (257, 128)];
+            BigUInt<Pow2.N1024> full = BigUInt<Pow2.N1024>.Full;
+            BigUInt<Pow2.N1024> small = new(7u);
+
+            foreach ((int leftWidth, int rightWidth) in widths) {
+                uint[] leftLimbs = UIntUtil.Random(random, 512, leftWidth * 32);
+                uint[] rightLimbs = UIntUtil.Random(random, 512, rightWidth * 32);
+                leftLimbs[leftWidth - 1] |= 1u << 31;
+                rightLimbs[rightWidth - 1] |= 1u << 31;
+                BigUInt<Pow2.N512> left = new(leftLimbs, enable_clone: false);
+                BigUInt<Pow2.N512> right = new(rightLimbs, enable_clone: false);
+                BigInteger product = (BigInteger)left * (BigInteger)right;
+                string shape = $"{leftWidth} × {rightWidth} limbs";
+
+                Assert.AreEqual(product, (BigInteger)(left * right), shape);
+                Assert.AreEqual(product, (BigInteger)BigUInt<Pow2.N512>.Mul<Pow2.N1024>(left, right), shape);
+                Assert.AreEqual(product + 7, (BigInteger)BigUInt<Pow2.N512>.Fma(small, left, right), shape);
+                Assert.AreEqual((BigInteger)full - product, (BigInteger)BigUInt<Pow2.N512>.Fms(full, left, right), shape);
+            }
+
+            Assert.AreEqual(new BigInteger(7), (BigInteger)small);
+            Assert.IsTrue(full.IsFull);
+
+            BigUInt<Pow2.N256> a = BigUInt<Pow2.N256>.Full >> 4127;
+            BigUInt<Pow2.N256> b = BigUInt<Pow2.N256>.Full >> 4065;
+            Assert.AreEqual((BigInteger)a * (BigInteger)b, (BigInteger)(a * b));
+            Assert.ThrowsExactly<OverflowException>(() => BigUInt<Pow2.N256>.Mul(a, b << 1));
+        }
+
+        [TestMethod]
         public void ExpandMulFullTest() {
             {
                 BigUInt<Pow2.N32> v1 = BigUInt<Pow2.N32>.Full;
@@ -331,6 +363,24 @@ namespace MultiPrecisionTest.BigUInt {
                 Assert.AreEqual(bidiv, vdiv, "div");
 
                 Assert.AreEqual(v1, BigUInt<Pow2.N32>.Add(BigUInt<Pow2.N32>.Mul(vdiv, v2), vrem));
+            }
+        }
+
+        [TestMethod]
+        public void DivideAndRemainderWithDifferentWidthsTest() {
+            BigUInt<Pow2.N32> dividend = BigUInt<Pow2.N32>.Full >> 29;
+            BigInteger source = dividend;
+            BigUInt<Pow2.N8>[] divisors = [
+                3u, UInt64.MaxValue, (BigUInt<Pow2.N8>)1u << 64, (BigUInt<Pow2.N8>)1u << 95, BigUInt<Pow2.N8>.Full,
+            ];
+
+            foreach (BigUInt<Pow2.N8> divisor in divisors) {
+                BigInteger quotient = BigInteger.DivRem(source, divisor, out BigInteger remainder);
+                (BigUInt<Pow2.N32> q, BigUInt<Pow2.N8> r) = BigUInt<Pow2.N8>.DivRem(dividend, divisor);
+                Assert.AreEqual(quotient, (BigInteger)q);
+                Assert.AreEqual(remainder, (BigInteger)r);
+                Assert.AreEqual(quotient, (BigInteger)BigUInt<Pow2.N8>.Div(dividend, divisor));
+                Assert.AreEqual(remainder, (BigInteger)BigUInt<Pow2.N8>.Rem(dividend, divisor));
             }
         }
 

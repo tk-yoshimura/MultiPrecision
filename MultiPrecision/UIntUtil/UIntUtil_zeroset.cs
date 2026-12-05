@@ -1,4 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 
 namespace MultiPrecision {
@@ -6,7 +7,7 @@ namespace MultiPrecision {
 
         /// <summary>Zeroset with range</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static unsafe void Zeroset(UInt32[] arr, uint index, uint length) {
+        public static void Zeroset(UInt32[] arr, uint index, uint length) {
             if (length <= 0) {
                 return;
             }
@@ -15,63 +16,35 @@ namespace MultiPrecision {
                 throw new ArgumentOutOfRangeException($"{nameof(index)},{nameof(length)}");
             }
 
-            fixed (UInt32* v0 = arr) {
-                UInt32* v = v0 + index;
-
-                Vector256<uint> zero = Vector256<UInt32>.Zero;
-
-                uint r = length;
-                while (r >= MM256UInt32s * 4) {
-                    StoreX4(v, zero, zero, zero, zero, v0, arr.Length);
-                    v += MM256UInt32s * 4;
-                    r -= MM256UInt32s * 4;
-                }
-                if (r >= MM256UInt32s * 2) {
-                    StoreX2(v, zero, zero, v0, arr.Length);
-                    v += MM256UInt32s * 2;
-                    r -= MM256UInt32s * 2;
-                }
-                if (r >= MM256UInt32s) {
-                    Store(v, zero, v0, arr.Length);
-                    v += MM256UInt32s;
-                    r -= MM256UInt32s;
-                }
-                if (r > 0u) {
-                    MaskStore(v, zero, Mask256.Lower(r), v0, arr.Length);
-                }
-            }
+            ClearLimbBuffer(arr.AsSpan((int)index, (int)length));
         }
 
         /// <summary>Zeroset all</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static unsafe void Zeroset(UInt32[] arr) {
-            uint length = (uint)arr.Length;
+        public static void Zeroset(UInt32[] arr) => ClearLimbBuffer(arr.AsSpan(0, arr.Length));
 
-            fixed (UInt32* v0 = arr) {
-                UInt32* v = v0;
-
-                Vector256<uint> zero = Vector256<UInt32>.Zero;
-
-                uint r = length;
-                while (r >= MM256UInt32s * 4) {
-                    StoreX4(v, zero, zero, zero, zero, v0, arr.Length);
-                    v += MM256UInt32s * 4;
-                    r -= MM256UInt32s * 4;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void ClearLimbBuffer(Span<UInt32> limbs) {
+            const int width = (int)MM256UInt32s;
+            const int VectorClearLimit = 512;
+            int last = limbs.Length - width;
+            if (last >= 0 && limbs.Length <= VectorClearLimit) {
+                ref UInt32 first = ref MemoryMarshal.GetReference(limbs);
+                Vector256<UInt32> zero = Vector256<UInt32>.Zero;
+                int i = 0;
+                for (; i < last - 3 * width; i += 4 * width) {
+                    zero.StoreUnsafe(ref first, (nuint)i);
+                    zero.StoreUnsafe(ref first, (nuint)(i + width));
+                    zero.StoreUnsafe(ref first, (nuint)(i + 2 * width));
+                    zero.StoreUnsafe(ref first, (nuint)(i + 3 * width));
                 }
-                if (r >= MM256UInt32s * 2) {
-                    StoreX2(v, zero, zero, v0, arr.Length);
-                    v += MM256UInt32s * 2;
-                    r -= MM256UInt32s * 2;
+                for (; i < last; i += width) {
+                    zero.StoreUnsafe(ref first, (nuint)i);
                 }
-                if (r >= MM256UInt32s) {
-                    Store(v, zero, v0, arr.Length);
-                    v += MM256UInt32s;
-                    r -= MM256UInt32s;
-                }
-                if (r > 0u) {
-                    MaskStore(v, zero, Mask256.Lower(r), v0, arr.Length);
-                }
+                zero.StoreUnsafe(ref first, (nuint)last);
+                return;
             }
+            limbs.Clear();
         }
 
         /// <summary>Zeroset lower bits</summary>

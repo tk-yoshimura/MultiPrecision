@@ -1,10 +1,101 @@
 ﻿using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
 using static System.Runtime.Intrinsics.X86.Avx;
 using static System.Runtime.Intrinsics.X86.Avx2;
 
 namespace MultiPrecision {
     internal static partial class UIntUtil {
+
+        internal static UInt32[] CopyBitShift(UInt32[] source, int blocks, int bits, bool shiftLeft) {
+            UInt32[] result = new UInt32[source.Length];
+            int count = source.Length - blocks;
+            if (count <= 0) {
+                return result;
+            }
+
+            if (shiftLeft) {
+                result[blocks] = source[0] << bits;
+                CombineShiftedLimbs(source.AsSpan(0, count), result.AsSpan(blocks + 1), UInt32Bits - bits, bits);
+            }
+            else {
+                CombineShiftedLimbs(source.AsSpan(blocks), result.AsSpan(0, count - 1), bits, UInt32Bits - bits);
+                result[count - 1] = source[^1] >> bits;
+            }
+            return result;
+        }
+
+        // Each result limb combines two adjacent source limbs. The caller writes the exposed edge.
+        private static void CombineShiftedLimbs(ReadOnlySpan<UInt32> source, Span<UInt32> destination, int right, int left) {
+            int count = destination.Length;
+            if (count == 0) {
+                return;
+            }
+
+            ref UInt32 low = ref MemoryMarshal.GetReference(source);
+            ref UInt32 high = ref Unsafe.Add(ref low, 1);
+            ref UInt32 output = ref MemoryMarshal.GetReference(destination);
+            const int width = (int)MM256UInt32s;
+
+            if (count >= width) {
+                Vector128<UInt32> rightCount = Vector128.CreateScalar((UInt32)right);
+                Vector128<UInt32> leftCount = Vector128.CreateScalar((UInt32)left);
+                nuint last = (nuint)(count - width);
+                if (count <= 2 * width) {
+                    CombineShiftedVector(ref low, ref high, ref output, rightCount, leftCount, 0);
+                    if (last != 0) {
+                        CombineShiftedVector(ref low, ref high, ref output, rightCount, leftCount, last);
+                    }
+                    return;
+                }
+
+                nuint i = 0;
+                for (; i + 2 * width <= (nuint)count; i += 2 * width) {
+                    CombineShiftedVector(ref low, ref high, ref output, rightCount, leftCount, i);
+                    CombineShiftedVector(ref low, ref high, ref output, rightCount, leftCount, i + width);
+                }
+                if (i != (nuint)count) {
+                    if (i < last) {
+                        CombineShiftedVector(ref low, ref high, ref output, rightCount, leftCount, i);
+                    }
+                    // The output is separate from the input, so the last store can overlap the preceding one.
+                    CombineShiftedVector(ref low, ref high, ref output, rightCount, leftCount, last);
+                }
+                return;
+            }
+
+            const int halfWidth = width / 2;
+            if (count >= halfWidth) {
+                Vector128<UInt32> rightCount = Vector128.CreateScalar((UInt32)right);
+                Vector128<UInt32> leftCount = Vector128.CreateScalar((UInt32)left);
+                CombineShiftedHalfVector(ref low, ref high, ref output, rightCount, leftCount, 0);
+                if (count > halfWidth) {
+                    CombineShiftedHalfVector(ref low, ref high, ref output, rightCount, leftCount, (nuint)(count - halfWidth));
+                }
+                return;
+            }
+
+            for (int i = 0; i < count; i++) {
+                Unsafe.Add(ref output, i) = (Unsafe.Add(ref low, i) >> right) | (Unsafe.Add(ref high, i) << left);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void CombineShiftedVector(ref UInt32 low, ref UInt32 high, ref UInt32 output,
+            Vector128<UInt32> rightCount, Vector128<UInt32> leftCount, nuint offset) {
+            Vector256<UInt32> lower = Vector256.LoadUnsafe(ref low, offset);
+            Vector256<UInt32> higher = Vector256.LoadUnsafe(ref high, offset);
+            (ShiftRightLogical(lower, rightCount) | ShiftLeftLogical(higher, leftCount)).StoreUnsafe(ref output, offset);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void CombineShiftedHalfVector(ref UInt32 low, ref UInt32 high, ref UInt32 output,
+            Vector128<UInt32> rightCount, Vector128<UInt32> leftCount, nuint offset) {
+            Vector128<UInt32> lower = Vector128.LoadUnsafe(ref low, offset);
+            Vector128<UInt32> higher = Vector128.LoadUnsafe(ref high, offset);
+            (Sse2.ShiftRightLogical(lower, rightCount) | Sse2.ShiftLeftLogical(higher, leftCount)).StoreUnsafe(ref output, offset);
+        }
 
 #pragma warning disable CA1857
 
@@ -166,13 +257,19 @@ namespace MultiPrecision {
         }
 #pragma warning restore CA1857
 
+        internal static void CheckLeftBlockShiftOverflow(UInt32[] value, int sft) {
+            if (sft > value.Length || value.AsSpan(value.Length - sft).ContainsAnyExcept(0u)) {
+                throw new OverflowException();
+            }
+        }
+
         /// <summary>Shift uint32 array v &lt;&lt;= sft * UInt32Bits</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static unsafe void LeftBlockShift(UInt32[] value, int sft, bool check_overflow = false) {
             ArgumentOutOfRangeException.ThrowIfNegative(sft);
 
-            if (check_overflow && checked(sft + Digits(value)) > value.Length) {
-                throw new OverflowException();
+            if (check_overflow) {
+                CheckLeftBlockShiftOverflow(value, sft);
             }
             if (!check_overflow && sft >= value.Length) {
                 Zeroset(value);

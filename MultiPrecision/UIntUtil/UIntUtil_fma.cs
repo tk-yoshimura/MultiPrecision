@@ -4,8 +4,10 @@ namespace MultiPrecision {
     internal static partial class UIntUtil {
         /// <summary>Operate uint32 array arr_dst += a * b</summary>
         public static void Fma(UInt32[] arr_dst, UInt32[] arr_a, UInt32[] arr_b) {
-            uint digits_a = Digits(arr_a), digits_b = Digits(arr_b);
+            Fma(arr_dst, arr_a, arr_b, Digits(arr_a), Digits(arr_b));
+        }
 
+        private static void Fma(UInt32[] arr_dst, UInt32[] arr_a, UInt32[] arr_b, uint digits_a, uint digits_b) {
             if (digits_a >= digits_b) {
                 for (uint i = 0; i < (digits_b & (~1u)); i += 2) {
                     Fma(i, digits_a, arr_dst, arr_a, Pack(arr_b[i + 1u], arr_b[i]));
@@ -22,6 +24,30 @@ namespace MultiPrecision {
                     Fma(i, digits_b, arr_dst, arr_b, arr_a[i]);
                 }
             }
+        }
+
+        internal static UInt32[] FusedProductCopy(UInt32[] accumulator, UInt32[] left, UInt32[] right, bool subtract) {
+            uint leftDigits = Digits(left), rightDigits = Digits(right);
+            UInt32[] result = new UInt32[accumulator.Length];
+            if (Radix2Multiplier.TryWriteDenseFusedProduct(result, left.AsSpan(0, (int)leftDigits), right.AsSpan(0, (int)rightDigits))) {
+                if (subtract) {
+                    SubtractProductFrom(accumulator, result);
+                }
+                else {
+                    Add(result, accumulator);
+                }
+            }
+            else {
+                accumulator.AsSpan().CopyTo(result);
+                if (subtract) {
+                    Fms(result, left, right, leftDigits, rightDigits);
+                }
+                else {
+                    Fma(result, left, right, leftDigits, rightDigits);
+                }
+            }
+
+            return result;
         }
 
         /// <summary>Operate uint32 array arr_dst += a * b</summary>

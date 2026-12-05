@@ -32,15 +32,7 @@ namespace MultiPrecision {
                 return 1;
             }
 
-            if (this < other) {
-                return -1;
-            }
-
-            if (this == other) {
-                return 0;
-            }
-
-            return 1;
+            return ReferenceEquals(this, other) ? 0 : UIntUtil.Compare(value, other.value);
         }
 
         public static uint MatchBits(BigUInt<N> a, BigUInt<N> b) {
