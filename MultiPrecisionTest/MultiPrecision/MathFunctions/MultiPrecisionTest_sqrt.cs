@@ -29,6 +29,34 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void SqrtSpecialValuesTest() {
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Sqrt(-1)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.NaN)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.NegativeInfinity)));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.PositiveInfinity, MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.PositiveInfinity));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.PlusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.MinusZero)));
+        }
+
+        [TestMethod]
+        public void SqrtExponentRangeTest() {
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            long minExponent = epsilon.Exponent;
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            long[] evenExponents = [minExponent + 1, maxExponent];
+
+            foreach (long exponent in evenExponents) {
+                MultiPrecision<Pow2.N4> input = MultiPrecision<Pow2.N4>.Ldexp(1, exponent);
+                MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N4>.Ldexp(1, exponent / 2);
+
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Sqrt(input));
+            }
+
+            MultiPrecision<Pow2.N4> sqrtEpsilon = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.Sqrt2, (minExponent - 1) / 2);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(sqrtEpsilon, MultiPrecision<Pow2.N4>.Sqrt(epsilon), 1));
+        }
+
+        [TestMethod]
         public void SqrtBorderTest() {
             MultiPrecision<Pow2.N8>[] borders_n8 = [0, 1, 4];
 

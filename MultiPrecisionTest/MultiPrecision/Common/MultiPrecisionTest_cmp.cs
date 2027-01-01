@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MultiPrecision;
 using System;
+using System.Collections.Generic;
 
 namespace MultiPrecisionTest.Common {
     public partial class MultiPrecisionTest {
@@ -203,6 +204,49 @@ namespace MultiPrecisionTest.Common {
                     }
                 }
             }
+        }
+
+        [TestMethod]
+        public void CompareToOverloadsTest() {
+            MultiPrecision<Pow2.N8> one = 1;
+            MultiPrecision<Pow2.N8> absent = null;
+            IComparable comparable = one;
+
+            Assert.IsGreaterThan(0, one.CompareTo(absent));
+            Assert.AreEqual(0, comparable.CompareTo(one.Copy()));
+            Assert.IsGreaterThan(0, comparable.CompareTo(MultiPrecision<Pow2.N8>.NegativeInfinity));
+            Assert.IsLessThan(0, comparable.CompareTo(MultiPrecision<Pow2.N8>.PositiveInfinity));
+            Assert.ThrowsExactly<ArgumentException>(() => comparable.CompareTo(1));
+        }
+
+        [TestMethod]
+        public void EqualityComparerOverloadsTest() {
+            MultiPrecision<Pow2.N8> one = 1, two = 2;
+            MultiPrecision<Pow2.N8> nan = MultiPrecision<Pow2.N8>.NaN;
+            IEqualityComparer<MultiPrecision<Pow2.N8>> comparer = one;
+
+            Assert.IsTrue(comparer.Equals(one, one.Copy()));
+            Assert.IsFalse(comparer.Equals(one, two));
+            Assert.IsTrue(comparer.Equals(nan, nan.Copy()));
+            Assert.IsFalse(comparer.Equals(nan, one));
+
+            Assert.IsTrue(one.Equals((object)one.Copy()));
+            Assert.IsFalse(one.Equals((object)1));
+            Assert.IsTrue(nan.Equals((object)nan.Copy()));
+            Assert.IsFalse(nan.Equals(one));
+        }
+
+        [TestMethod]
+        public void NearlyEqualBitsSpecialValuesTest() {
+            MultiPrecision<Pow2.N8> one = 1;
+            MultiPrecision<Pow2.N8> nan = MultiPrecision<Pow2.N8>.NaN;
+            MultiPrecision<Pow2.N8> plusZero = MultiPrecision<Pow2.N8>.PlusZero;
+            MultiPrecision<Pow2.N8> minusZero = MultiPrecision<Pow2.N8>.MinusZero;
+
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.NearlyEqualBits(nan, one, 0));
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.NearlyEqualBits(one, nan, 0));
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.NearlyEqualBits(nan, nan, 0));
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.NearlyEqualBits(plusZero, minusZero, 0));
         }
 
         [TestMethod]

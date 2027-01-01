@@ -718,6 +718,18 @@ namespace MultiPrecisionTest.Common {
         }
 
         [TestMethod]
+        public void TryParseScientificNotationTest() {
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.TryParse("+001.25E+1", out MultiPrecision<Pow2.N4> value));
+            Assert.AreEqual((MultiPrecision<Pow2.N4>)12.5d, value);
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.TryParse("-000.0E-1".AsSpan(), null, out MultiPrecision<Pow2.N4> negativeZero));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(negativeZero));
+
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.TryParse("1E+", out MultiPrecision<Pow2.N4> invalidValue));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(invalidValue));
+        }
+
+        [TestMethod]
         public void BadParseTest() {
             string[] vs = [
                 string.Empty,

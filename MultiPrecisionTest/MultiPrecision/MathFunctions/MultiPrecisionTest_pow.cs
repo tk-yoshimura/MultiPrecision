@@ -74,6 +74,19 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void PowRealExponentSpecialValuesTest() {
+            MultiPrecision<Pow2.N8> zero = MultiPrecision<Pow2.N8>.PlusZero;
+            MultiPrecision<Pow2.N8> nan = MultiPrecision<Pow2.N8>.NaN;
+            MultiPrecision<Pow2.N8> half = 0.5, minusTwo = -2, two = 2;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(MultiPrecision<Pow2.N8>.Pow(minusTwo, half)));
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(MultiPrecision<Pow2.N8>.Pow(nan, zero)));
+            Assert.AreEqual(MultiPrecision<Pow2.N8>.One, MultiPrecision<Pow2.N8>.Pow(two, zero));
+            Assert.AreEqual(zero, MultiPrecision<Pow2.N8>.Pow(zero, two));
+            Assert.AreEqual(MultiPrecision<Pow2.N8>.PositiveInfinity, MultiPrecision<Pow2.N8>.Pow(zero, minusTwo));
+        }
+
+        [TestMethod]
         public void PowUnnormalValueTest() {
             MultiPrecision<Pow2.N8> nz = MultiPrecision<Pow2.N8>.Pow(MultiPrecision<Pow2.N8>.NaN, 0);
             Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(nz));

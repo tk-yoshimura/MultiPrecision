@@ -48,6 +48,18 @@ namespace MultiPrecisionTest.Common {
         }
 
         [TestMethod]
+        public void Int64InvalidAndFractionalValuesTest() {
+            Assert.ThrowsExactly<InvalidCastException>(() => (long)MultiPrecision<Pow2.N8>.NaN);
+            Assert.ThrowsExactly<OverflowException>(() => (long)MultiPrecision<Pow2.N8>.PositiveInfinity);
+            Assert.ThrowsExactly<OverflowException>(() => (long)MultiPrecision<Pow2.N8>.NegativeInfinity);
+
+            MultiPrecision<Pow2.N8> fraction = 1.75, smallNegative = -0.75;
+            Assert.AreEqual(1L, (long)fraction);
+            Assert.AreEqual(-1L, (long)(-fraction));
+            Assert.AreEqual(0L, (long)smallNegative);
+        }
+
+        [TestMethod]
         public void DoubleTest() {
             MultiPrecision<Pow2.N8> p5 = 0.5;
             Assert.AreEqual(-1, p5.Exponent);

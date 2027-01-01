@@ -92,6 +92,28 @@ namespace MultiPrecisionTest.Common {
         }
 
         [TestMethod]
+        public void ConvertNarrowingMidpointsTest() {
+            MultiPrecision<Pow2.N4> one = 1, two = 2;
+            MultiPrecision<Pow2.N8> halfUlp = MultiPrecision<Pow2.N8>.Ldexp(1, -MultiPrecision<Pow2.N4>.Bits);
+            (MultiPrecision<Pow2.N8> midpoint, MultiPrecision<Pow2.N4> lower, MultiPrecision<Pow2.N4> upper)[] cases = [
+                (1 + halfUlp, one, MultiPrecision<Pow2.N4>.BitIncrement(one)),
+                (2 - halfUlp, MultiPrecision<Pow2.N4>.BitDecrement(two), two)
+            ];
+
+            foreach (var (midpoint, lower, upper) in cases) {
+                MultiPrecision<Pow2.N8> below = MultiPrecision<Pow2.N8>.BitDecrement(midpoint);
+                MultiPrecision<Pow2.N8> above = MultiPrecision<Pow2.N8>.BitIncrement(midpoint);
+
+                Assert.AreEqual(lower, below.Convert<Pow2.N4>());
+                Assert.AreEqual(upper, midpoint.Convert<Pow2.N4>());
+                Assert.AreEqual(upper, above.Convert<Pow2.N4>());
+                Assert.AreEqual(-lower, (-below).Convert<Pow2.N4>());
+                Assert.AreEqual(-upper, (-midpoint).Convert<Pow2.N4>());
+                Assert.AreEqual(-upper, (-above).Convert<Pow2.N4>());
+            }
+        }
+
+        [TestMethod]
         public void ConvertSizeTest() {
             const int cases = 8;
 

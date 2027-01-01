@@ -44,6 +44,17 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void RcpSpecialValuesTest() {
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Rcp(MultiPrecision<Pow2.N4>.NaN)));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.PositiveInfinity, MultiPrecision<Pow2.N4>.Rcp(MultiPrecision<Pow2.N4>.PlusZero));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.NegativeInfinity, MultiPrecision<Pow2.N4>.Rcp(MultiPrecision<Pow2.N4>.MinusZero));
+
+            MultiPrecision<Pow2.N4> reciprocal = MultiPrecision<Pow2.N4>.Rcp(MultiPrecision<Pow2.N4>.PositiveInfinity);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsZero(reciprocal));
+            Assert.AreEqual(Sign.Plus, reciprocal.Sign);
+        }
+
+        [TestMethod]
         public void RcpBorderTest() {
             MultiPrecision<Pow2.N8>[] borders = [-2, -1, -0.5, 0.5, 1, 2];
 

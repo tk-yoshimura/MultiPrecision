@@ -173,6 +173,36 @@ namespace MultiPrecisionTest.Functions {
 
 
         [TestMethod]
+        public void RoundTruncateMantissaBoundariesTest() {
+            MultiPrecision<Pow2.N4> value = -1.25;
+            int bits = MultiPrecision<Pow2.N4>.Bits;
+
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => MultiPrecision<Pow2.N4>.RoundMantissa(value, -1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => MultiPrecision<Pow2.N4>.RoundMantissa(value, bits));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => MultiPrecision<Pow2.N4>.TruncateMantissa(value, -1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => MultiPrecision<Pow2.N4>.TruncateMantissa(value, bits));
+
+            Assert.AreEqual(value, MultiPrecision<Pow2.N4>.RoundMantissa(value, 0));
+            Assert.AreEqual(value, MultiPrecision<Pow2.N4>.TruncateMantissa(value, 0));
+
+            MultiPrecision<Pow2.N4> negativeZero = MultiPrecision<Pow2.N4>.MinusZero;
+            MultiPrecision<Pow2.N4> roundedZero = MultiPrecision<Pow2.N4>.RoundMantissa(negativeZero, 1);
+            MultiPrecision<Pow2.N4> truncatedZero = MultiPrecision<Pow2.N4>.TruncateMantissa(negativeZero, 1);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsZero(roundedZero));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsZero(truncatedZero));
+            Assert.AreEqual(Sign.Minus, roundedZero.Sign);
+            Assert.AreEqual(Sign.Minus, truncatedZero.Sign);
+
+            MultiPrecision<Pow2.N4> negativeInfinity = MultiPrecision<Pow2.N4>.NegativeInfinity;
+            Assert.AreEqual(negativeInfinity, MultiPrecision<Pow2.N4>.RoundMantissa(negativeInfinity, 1));
+            Assert.AreEqual(negativeInfinity, MultiPrecision<Pow2.N4>.TruncateMantissa(negativeInfinity, 1));
+
+            MultiPrecision<Pow2.N4> nan = MultiPrecision<Pow2.N4>.NaN;
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.RoundMantissa(nan, 1)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.TruncateMantissa(nan, 1)));
+        }
+
+        [TestMethod]
         public void TruncateUnnormalValueTest() {
             MultiPrecision<Pow2.N8>[] vs = [
                 MultiPrecision<Pow2.N8>.NaN,

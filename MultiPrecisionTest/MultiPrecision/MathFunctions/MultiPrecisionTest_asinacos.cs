@@ -376,6 +376,52 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void AsinAcosEndpointsTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> pi = MultiPrecision<Pow2.N4>.Pi;
+            MultiPrecision<Pow2.N4> halfPi = pi / 2;
+
+            Assert.AreEqual(halfPi, MultiPrecision<Pow2.N4>.Asin(one));
+            Assert.AreEqual(-halfPi, MultiPrecision<Pow2.N4>.Asin(-one));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Acos(one)));
+            Assert.AreEqual(pi, MultiPrecision<Pow2.N4>.Acos(-one));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Asin(MultiPrecision<Pow2.N4>.MinusZero)));
+        }
+
+        [TestMethod]
+        public void AsinDispatchBoundaryTest() {
+            MultiPrecision<Pow2.N4> boundary = MultiPrecision<Pow2.N4>.Sqrt2 / 2;
+            MultiPrecision<Pow2.N4> quarterPi = MultiPrecision<Pow2.N4>.Pi / 4;
+            MultiPrecision<Pow2.N4>[] values = [
+                MultiPrecision<Pow2.N4>.BitDecrement(boundary),
+                boundary,
+                MultiPrecision<Pow2.N4>.BitIncrement(boundary)
+            ];
+
+            foreach (MultiPrecision<Pow2.N4> value in values) {
+                MultiPrecision<Pow2.N4> asin = MultiPrecision<Pow2.N4>.Asin(value);
+
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(quarterPi, asin, 3));
+                Assert.AreEqual(-asin, MultiPrecision<Pow2.N4>.Asin(-value));
+            }
+        }
+
+        [TestMethod]
+        public void Atan2AxisValuesTest() {
+            MultiPrecision<Pow2.N4> plusZero = MultiPrecision<Pow2.N4>.PlusZero;
+            MultiPrecision<Pow2.N4> minusZero = MultiPrecision<Pow2.N4>.MinusZero;
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> pi = MultiPrecision<Pow2.N4>.Pi;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Atan2(plusZero, plusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Atan2(plusZero, one)));
+            Assert.AreEqual(pi, MultiPrecision<Pow2.N4>.Atan2(plusZero, -one));
+            Assert.AreEqual(-pi, MultiPrecision<Pow2.N4>.Atan2(minusZero, -one));
+            Assert.AreEqual(pi / 2, MultiPrecision<Pow2.N4>.Atan2(one, plusZero));
+            Assert.AreEqual(-pi / 2, MultiPrecision<Pow2.N4>.Atan2(-one, plusZero));
+        }
+
+        [TestMethod]
         public void AsinUnnormalValueTest() {
             MultiPrecision<Pow2.N8>[] vs = [
                 MultiPrecision<Pow2.N8>.NaN,

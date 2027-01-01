@@ -40,6 +40,24 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void Log1pDomainAndTinyValuesTest() {
+            int bits = MultiPrecision<Pow2.N4>.Bits;
+            MultiPrecision<Pow2.N4> minusOne = -1;
+            MultiPrecision<Pow2.N4> insideDomain = MultiPrecision<Pow2.N4>.BitIncrement(minusOne);
+            MultiPrecision<Pow2.N4> outsideDomain = MultiPrecision<Pow2.N4>.BitDecrement(minusOne);
+            MultiPrecision<Pow2.N4> expected = -(long)bits * MultiPrecision<Pow2.N4>.Ln2;
+            MultiPrecision<Pow2.N4> tiny = MultiPrecision<Pow2.N4>.Ldexp(1, -(bits + 2));
+
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.NegativeInfinity, MultiPrecision<Pow2.N4>.Log1p(minusOne));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Log1p(outsideDomain)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, MultiPrecision<Pow2.N4>.Log1p(insideDomain), 1));
+
+            Assert.AreEqual(tiny, MultiPrecision<Pow2.N4>.Log1p(tiny));
+            Assert.AreEqual(-tiny, MultiPrecision<Pow2.N4>.Log1p(-tiny));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Log1p(MultiPrecision<Pow2.N4>.MinusZero)));
+        }
+
+        [TestMethod]
         public void Log1pBorderTest() {
             MultiPrecision<Pow2.N8>[] borders_n8 = [-0.25, 0, 0.25];
 

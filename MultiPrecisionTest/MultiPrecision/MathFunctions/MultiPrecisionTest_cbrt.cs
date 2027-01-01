@@ -19,6 +19,25 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void CbrtExponentRangeTest() {
+            long minExponent = MultiPrecision<Pow2.N4>.Epsilon.Exponent;
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            long[] exponents = [minExponent / 3, -4, 4, maxExponent / 3 - 3];
+            long[] roots = [3, 5, 7];
+
+            // These cubes have all three exponent residues modulo three.
+            foreach (long exponent in exponents) {
+                foreach (long root in roots) {
+                    MultiPrecision<Pow2.N4> input = MultiPrecision<Pow2.N4>.Ldexp(root * root * root, 3 * exponent);
+                    MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N4>.Ldexp(root, exponent);
+
+                    Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Cbrt(input));
+                    Assert.AreEqual(-expected, MultiPrecision<Pow2.N4>.Cbrt(-input));
+                }
+            }
+        }
+
+        [TestMethod]
         public void CbrtBorderTest() {
             MultiPrecision<Pow2.N8>[] borders_n8 = [-8, -1, 0, 1, 8];
 

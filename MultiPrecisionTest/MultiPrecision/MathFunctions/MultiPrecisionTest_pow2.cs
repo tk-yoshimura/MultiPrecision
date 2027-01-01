@@ -74,6 +74,18 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void Pow2ExponentRangeTest() {
+            long minExponent = MultiPrecision<Pow2.N4>.Epsilon.Exponent;
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow2(minExponent - 2)));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.Epsilon, MultiPrecision<Pow2.N4>.Pow2(minExponent));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.Ldexp(1, minExponent + 1), MultiPrecision<Pow2.N4>.Pow2(minExponent + 1));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.Ldexp(1, maxExponent), MultiPrecision<Pow2.N4>.Pow2(maxExponent));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.PositiveInfinity, MultiPrecision<Pow2.N4>.Pow2(maxExponent + 1));
+        }
+
+        [TestMethod]
         public void Pow2UnnormalValueTest() {
             MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.Pow2(MultiPrecision<Pow2.N8>.NaN);
 

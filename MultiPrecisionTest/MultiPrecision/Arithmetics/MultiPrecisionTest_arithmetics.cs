@@ -631,6 +631,44 @@ namespace MultiPrecisionTest.Arithmetics {
         }
 
         [TestMethod]
+        public void RemSpecialValuesTest() {
+            MultiPrecision<N4> value = -7, divisor = 2;
+            MultiPrecision<N4> plusInfinity = MultiPrecision<N4>.PositiveInfinity;
+            MultiPrecision<N4> minusInfinity = MultiPrecision<N4>.NegativeInfinity;
+            MultiPrecision<N4> nan = MultiPrecision<N4>.NaN;
+
+            Assert.IsTrue(MultiPrecision<N4>.IsNaN(value % MultiPrecision<N4>.PlusZero));
+            Assert.IsTrue(MultiPrecision<N4>.IsNaN(value % MultiPrecision<N4>.MinusZero));
+            Assert.IsTrue(MultiPrecision<N4>.IsNaN(nan % divisor));
+            Assert.IsTrue(MultiPrecision<N4>.IsNaN(value % nan));
+            Assert.IsTrue(MultiPrecision<N4>.IsNaN(plusInfinity % divisor));
+            Assert.IsTrue(MultiPrecision<N4>.IsNaN(minusInfinity % divisor));
+            Assert.AreEqual(value, value % plusInfinity);
+            Assert.AreEqual(value, value % minusInfinity);
+
+            Assert.AreEqual(-MultiPrecision<N4>.One, value % divisor);
+            Assert.AreEqual(-MultiPrecision<N4>.One, value % -divisor);
+            Assert.AreEqual(MultiPrecision<N4>.One, -value % -divisor);
+        }
+
+        [TestMethod]
+        public void AddSubLongExponentGapTest() {
+            int bits = MultiPrecision<N4>.Bits;
+            MultiPrecision<N4> midpoint = MultiPrecision<N4>.Ldexp(1, bits);
+
+            // One is half the spacing above the power of two and one full step below it.
+            Assert.AreEqual(MultiPrecision<N4>.BitIncrement(midpoint), midpoint + 1L);
+            Assert.AreEqual(MultiPrecision<N4>.BitDecrement(midpoint), midpoint - 1L);
+
+            foreach (int exponent in new[] { bits + 1, bits + 63, bits + 64, bits + 65 }) {
+                MultiPrecision<N4> value = MultiPrecision<N4>.Ldexp(1, exponent);
+
+                Assert.AreEqual(value, value + 1L, $"2^{exponent} + 1");
+                Assert.AreEqual(value, value - 1L, $"2^{exponent} - 1");
+            }
+        }
+
+        [TestMethod]
         public void AddLongTest() {
             MultiPrecisionTest<N4>.AddLongTest();
             MultiPrecisionTest<N8>.AddLongTest();

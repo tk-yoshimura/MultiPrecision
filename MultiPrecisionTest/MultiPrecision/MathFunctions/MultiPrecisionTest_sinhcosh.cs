@@ -32,6 +32,20 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void TanhNaNAndFiniteLimitsTest() {
+            int bits = MultiPrecision<Pow2.N4>.Bits;
+            MultiPrecision<Pow2.N4> tiny = MultiPrecision<Pow2.N4>.Ldexp(1, -(bits + 2));
+            MultiPrecision<Pow2.N4> large = (long)(bits / 2);
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Tanh(MultiPrecision<Pow2.N4>.NaN)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Tanh(MultiPrecision<Pow2.N4>.PlusZero)));
+            Assert.AreEqual(tiny, MultiPrecision<Pow2.N4>.Tanh(tiny));
+            Assert.AreEqual(-tiny, MultiPrecision<Pow2.N4>.Tanh(-tiny));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.One, MultiPrecision<Pow2.N4>.Tanh(large));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.MinusOne, MultiPrecision<Pow2.N4>.Tanh(-large));
+        }
+
+        [TestMethod]
         public void SinhTest() {
             foreach (MultiPrecision<Pow2.N8> x in TestTool.AllRangeSet<Pow2.N8>()) {
 

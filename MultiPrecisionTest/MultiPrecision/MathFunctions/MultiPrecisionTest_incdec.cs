@@ -5,6 +5,14 @@ using System;
 namespace MultiPrecisionTest.Functions {
     public partial class MultiPrecisionTest {
         [TestMethod]
+        public void BitIncrementDecrementNaNTest() {
+            MultiPrecision<Pow2.N8> nan = MultiPrecision<Pow2.N8>.NaN;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(MultiPrecision<Pow2.N8>.BitIncrement(nan)));
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(MultiPrecision<Pow2.N8>.BitDecrement(nan)));
+        }
+
+        [TestMethod]
         public void BitIncrementTest() {
             MultiPrecision<Pow2.N8>[] vs = [
                 MultiPrecision<Pow2.N8>.NegativeInfinity,

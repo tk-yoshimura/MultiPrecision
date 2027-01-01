@@ -40,6 +40,20 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void Expm1TinyAndInfiniteInputsTest() {
+            MultiPrecision<Pow2.N4> tiny = MultiPrecision<Pow2.N4>.Ldexp(1, -(MultiPrecision<Pow2.N4>.Bits + 2));
+            MultiPrecision<Pow2.N4> plusInfinity = MultiPrecision<Pow2.N4>.PositiveInfinity;
+            MultiPrecision<Pow2.N4> minusInfinity = MultiPrecision<Pow2.N4>.NegativeInfinity;
+
+            Assert.AreEqual(tiny, MultiPrecision<Pow2.N4>.Expm1(tiny));
+            Assert.AreEqual(-tiny, MultiPrecision<Pow2.N4>.Expm1(-tiny));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Expm1(MultiPrecision<Pow2.N4>.PlusZero)));
+            Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Expm1(plusInfinity));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.MinusOne, MultiPrecision<Pow2.N4>.Expm1(minusInfinity));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Expm1(MultiPrecision<Pow2.N4>.NaN)));
+        }
+
+        [TestMethod]
         public void Expm1BorderTest() {
             MultiPrecision<Pow2.N8>[] borders_n8 = [-1, 0, 1];
 

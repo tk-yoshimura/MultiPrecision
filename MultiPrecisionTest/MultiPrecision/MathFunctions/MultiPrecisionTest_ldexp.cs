@@ -48,6 +48,29 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void LdexpLongExponentLimitsTest() {
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            long minExponent = epsilon.Exponent;
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+
+            Assert.AreEqual(epsilon, MultiPrecision<Pow2.N4>.Ldexp(1, minExponent));
+            Assert.AreEqual(-epsilon, MultiPrecision<Pow2.N4>.Ldexp(-1, minExponent));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Ldexp(1, minExponent - 2)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Ldexp(-1, minExponent - 2)));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.PositiveInfinity, MultiPrecision<Pow2.N4>.Ldexp(1, maxExponent + 1));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.NegativeInfinity, MultiPrecision<Pow2.N4>.Ldexp(-1, maxExponent + 1));
+        }
+
+        [TestMethod]
+        public void LdexpLongSpecialValuesTest() {
+            const long exponent = 1;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(MultiPrecision<Pow2.N8>.Ldexp(MultiPrecision<Pow2.N8>.NaN, exponent)));
+            Assert.AreEqual(MultiPrecision<Pow2.N8>.PositiveInfinity, MultiPrecision<Pow2.N8>.Ldexp(MultiPrecision<Pow2.N8>.PositiveInfinity, exponent));
+            Assert.AreEqual(MultiPrecision<Pow2.N8>.NegativeInfinity, MultiPrecision<Pow2.N8>.Ldexp(MultiPrecision<Pow2.N8>.NegativeInfinity, exponent));
+        }
+
+        [TestMethod]
         public void LdexpUnnormalValueTest() {
             for (int p = -1; p <= +1; p++) {
 

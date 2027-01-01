@@ -90,6 +90,29 @@ namespace MultiPrecisionTest.Common {
         }
 
         [TestMethod]
+        public void SignedZeroAndInfinityClassificationTest() {
+            long zero = 0;
+            MultiPrecision<Pow2.N8> plusZero = zero;
+            MultiPrecision<Pow2.N8> minusZero = MultiPrecision<Pow2.N8>.MinusZero;
+            MultiPrecision<Pow2.N8> plusInfinity = MultiPrecision<Pow2.N8>.PositiveInfinity;
+            MultiPrecision<Pow2.N8> minusInfinity = MultiPrecision<Pow2.N8>.NegativeInfinity;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsPlusZero(plusZero));
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.IsPlusZero(minusZero));
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.IsPlusZero(1));
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsMinusZero(minusZero));
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.IsMinusZero(plusZero));
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.IsMinusZero(-1));
+
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsPositiveInfinity(plusInfinity));
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.IsPositiveInfinity(minusInfinity));
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.IsPositiveInfinity(1));
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNegativeInfinity(minusInfinity));
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.IsNegativeInfinity(plusInfinity));
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.IsNegativeInfinity(-1));
+        }
+
+        [TestMethod]
         public void IsIntegerTest() {
             Assert.IsTrue(MultiPrecision<Pow2.N8>.IsInteger(0d));
             Assert.IsTrue(MultiPrecision<Pow2.N8>.IsInteger(-0d));
@@ -145,6 +168,40 @@ namespace MultiPrecisionTest.Common {
         }
 
         [TestMethod]
+        public void IntegerClassificationNonIntegersTest() {
+            MultiPrecision<Pow2.N4>[] values = [
+                -1.5, -0.25, 0.25, 1.5,
+                MultiPrecision<Pow2.N4>.NaN,
+                MultiPrecision<Pow2.N4>.NegativeInfinity,
+                MultiPrecision<Pow2.N4>.PositiveInfinity
+            ];
+
+            foreach (MultiPrecision<Pow2.N4> value in values) {
+                Assert.IsFalse(MultiPrecision<Pow2.N4>.IsInteger(value));
+                Assert.IsFalse(MultiPrecision<Pow2.N4>.IsEvenInteger(value));
+                Assert.IsFalse(MultiPrecision<Pow2.N4>.IsOddInteger(value));
+            }
+        }
+
+        [TestMethod]
+        public void IntegerClassificationPrecisionBoundaryTest() {
+            int bits = MultiPrecision<Pow2.N4>.Bits;
+            MultiPrecision<Pow2.N4> even = MultiPrecision<Pow2.N4>.Ldexp(1, bits - 1);
+            MultiPrecision<Pow2.N4> odd = MultiPrecision<Pow2.N4>.BitDecrement(MultiPrecision<Pow2.N4>.Ldexp(1, bits));
+
+            foreach (MultiPrecision<Pow2.N4> value in new[] { even, -even }) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsInteger(value));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsEvenInteger(value));
+                Assert.IsFalse(MultiPrecision<Pow2.N4>.IsOddInteger(value));
+            }
+            foreach (MultiPrecision<Pow2.N4> value in new[] { odd, -odd }) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsInteger(value));
+                Assert.IsFalse(MultiPrecision<Pow2.N4>.IsEvenInteger(value));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsOddInteger(value));
+            }
+        }
+
+        [TestMethod]
         public void MagnitudeTest() {
             Assert.AreEqual((MultiPrecision<Pow2.N8>)4, MultiPrecision<Pow2.N8>.MaxMagnitude(3, 4));
             Assert.AreEqual((MultiPrecision<Pow2.N8>)(-4), MultiPrecision<Pow2.N8>.MaxMagnitude(3, -4));
@@ -181,6 +238,30 @@ namespace MultiPrecisionTest.Common {
             Assert.AreEqual((MultiPrecision<Pow2.N8>)3, MultiPrecision<Pow2.N8>.MinMagnitudeNumber(3, MultiPrecision<Pow2.N8>.NaN));
             Assert.AreEqual((MultiPrecision<Pow2.N8>)4, MultiPrecision<Pow2.N8>.MinMagnitudeNumber(MultiPrecision<Pow2.N8>.NaN, 4));
             Assert.AreEqual(MultiPrecision<Pow2.N8>.NaN, MultiPrecision<Pow2.N8>.MinMagnitudeNumber(MultiPrecision<Pow2.N8>.NaN, MultiPrecision<Pow2.N8>.NaN));
+        }
+
+        [TestMethod]
+        public void TryConvertDecimalTest() {
+            const decimal expected = -3.25m;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.TryConvertFromChecked(expected, out MultiPrecision<Pow2.N8> value));
+            Assert.AreEqual((MultiPrecision<Pow2.N8>)(-3.25d), value);
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.TryConvertToChecked(value, out decimal checkedValue));
+            Assert.AreEqual(expected, checkedValue);
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.TryConvertToSaturating(value, out decimal saturatedValue));
+            Assert.AreEqual(expected, saturatedValue);
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.TryConvertToTruncating(value, out decimal truncatedValue));
+            Assert.AreEqual(expected, truncatedValue);
+        }
+
+        [TestMethod]
+        public void TryConvertUnsupportedTargetTest() {
+            MultiPrecision<Pow2.N8> value = 3;
+
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.TryConvertToChecked(value, out short checkedValue));
+            Assert.AreEqual((short)0, checkedValue);
+            Assert.IsFalse(MultiPrecision<Pow2.N8>.TryConvertToSaturating(value, out short saturatedValue));
+            Assert.AreEqual((short)0, saturatedValue);
         }
 
         [TestMethod]

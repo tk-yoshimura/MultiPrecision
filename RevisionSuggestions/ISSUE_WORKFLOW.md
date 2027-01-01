@@ -8,7 +8,7 @@ Integer arithmetic coverage improvements are out of scope because that work is h
 
 ## Improve branch coverage
 
-1. Measure the baseline for the target function. Use the same build configuration, collector settings, test filter, and source scope for the follow-up.
+1. Measure the target functions with a focused test filter. Use the same build configuration, collector settings, existing tests, and source scope before and after. Include the new cases in the follow-up. Refresh the full-suite coverage baseline separately when needed.
 2. Exercise reachable condition outcomes through existing entry points. For short-circuit expressions, check when later operands are evaluated or skipped. For numerical cutoffs, select inputs immediately below, at, and above the boundary where relevant.
 3. Verify results against the API contract or an independent reference. Choose precisions and tolerances appropriate to the function, and check signed zero, infinities, NaN, and exceptions where they distinguish behavior.
 4. Run the focused tests and record covered and total branch counts by function in [COVERAGE_REPORT.md](COVERAGE_REPORT.md). Explain any remaining uncovered outcomes that affect interpretation, including debug assertions and unreachable branches.
@@ -22,18 +22,25 @@ Integer arithmetic coverage improvements are out of scope because that work is h
 
 ## Measure coverage
 
-Run these PowerShell commands from the repository root. The test projects reference built DLLs, so rebuild the library before building the test project. Use the same commands for the follow-up with `coverage-after` in the results path. For focused runs, pass the same `--filter` both times.
+Run these PowerShell commands from the repository root. The test projects reference built DLLs, so rebuild the library before building the test project. Set the filter to the functions under investigation. For the follow-up, keep the existing tests in the filter, include the added cases, and use `coverage-after` in the results path.
 
 ```powershell
+$coverletOptions = @(
+    'DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.SingleHit=true'
+    'DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Include=[MultiPrecision]*'
+    'DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.ExcludeByFile=**/BigUInt/**/*.cs,**/UIntUtil/**/*.cs,**/obj/**/*.cs,**/Properties/Resources.Designer.cs'
+)
+$testFilter = 'Name=RcpTest|Name=RcpBorderTest'
 dotnet build MultiPrecision/MultiPrecision.csproj -c Debug
 dotnet build MultiPrecisionTest/MultiPrecisionTest.csproj -c Debug
-dotnet test MultiPrecisionTest/MultiPrecisionTest.csproj -c Debug --no-build --collect "XPlat Code Coverage" --results-directory TestResults/coverage-before/MultiPrecisionTest
+dotnet test MultiPrecisionTest/MultiPrecisionTest.csproj -c Debug --no-build --filter $testFilter --collect "XPlat Code Coverage" --results-directory TestResults/coverage-before/MultiPrecisionTest -- @coverletOptions
 ```
 
 `MultiPrecisionBesselTest` references the Release DLL. Enable portable symbols for the Release library build so Coverlet can instrument it.
 
 ```powershell
+$besselTestFilter = 'Name=ExpectedTest'
 dotnet build MultiPrecision/MultiPrecision.csproj -c Release -p:DebugType=portable -p:DebugSymbols=true
 dotnet build MultiPrecisionBesselTest/MultiPrecisionBesselTest.csproj -c Release
-dotnet test MultiPrecisionBesselTest/MultiPrecisionBesselTest.csproj -c Release --no-build --collect "XPlat Code Coverage" --results-directory TestResults/coverage-before/MultiPrecisionBesselTest
+dotnet test MultiPrecisionBesselTest/MultiPrecisionBesselTest.csproj -c Release --no-build --filter $besselTestFilter --collect "XPlat Code Coverage" --results-directory TestResults/coverage-before/MultiPrecisionBesselTest -- @coverletOptions
 ```

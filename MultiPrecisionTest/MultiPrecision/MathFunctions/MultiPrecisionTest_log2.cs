@@ -60,6 +60,25 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void Log2MantissaCarryBoundaryTest() {
+            MultiPrecision<Pow2.N4> center = MultiPrecision<Pow2.N8>.Sqrt(MultiPrecision<Pow2.N8>.Sqrt(8)).Convert<Pow2.N4>();
+            MultiPrecision<Pow2.N4> expected = 0.75;
+            MultiPrecision<Pow2.N4> lower = MultiPrecision<Pow2.N4>.BitDecrement(center);
+            MultiPrecision<Pow2.N4> upper = MultiPrecision<Pow2.N4>.BitIncrement(center);
+
+            // The logarithm of the fourth root of eight is three quarters.
+            MultiPrecision<Pow2.N4> lowerLog = MultiPrecision<Pow2.N4>.Log2(lower);
+            MultiPrecision<Pow2.N4> centerLog = MultiPrecision<Pow2.N4>.Log2(center);
+            MultiPrecision<Pow2.N4> upperLog = MultiPrecision<Pow2.N4>.Log2(upper);
+
+            Assert.IsLessThan(expected, lowerLog);
+            Assert.IsGreaterThan(expected, upperLog);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, lowerLog, 3));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, centerLog, 1));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, upperLog, 3));
+        }
+
+        [TestMethod]
         public void Log2UnnormalValueTest() {
             MultiPrecision<Pow2.N8>[] vs = [
                 MultiPrecision<Pow2.N8>.NaN,

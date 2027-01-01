@@ -11,7 +11,137 @@ Integer arithmetic coverage is out of scope because improvements are handled in 
 
 The raw Coverlet and TRX reports are under `TestResults/coverage-before/MultiPrecisionTest/`. See the [coverage workflow](ISSUE_WORKFLOW.md) for build commands. The collector configuration set `Include` to `[MultiPrecision]*`, `ExcludeByFile` to the four comma-separated globs above, and `SingleHit` to `true`.
 
-## Coverage by function
+## Focused arithmetic coverage
+
+On 2027-01-01 the focused Debug runs passed 12 existing tests before the additions and 18 tests after them. Both runs used the collector configuration and exclusions above. The six added cases covered 23 additional branch outcomes across the instrumented assembly, increasing the focused count from 446 to 469 out of 1,948.
+
+The existing selection comprised `AddLongTest`, `SubLongTest`, `RemTest`, `RcpTest`, `RcpRawTest`, `RcpBorderTest`, `LdexpTest`, `LdexpUnnormalValueTest`, `BitIncrementTest`, `BitDecrementTest`, `RoundMantissaTest`, and `TruncateMantissaTest`. The follow-up included the same selection plus the six new tests. The Coverlet and TRX reports are under `TestResults/arithmetic-coverage-comparison/before/` and `TestResults/arithmetic-coverage-comparison/after/`.
+
+| Function | Before | After | Branches exercised |
+| --- | ---: | ---: | --- |
+| `Mantissa<N>.Add` | 75% (6/8) | 87.5% (7/8) | Discarding a scalar addend beyond the mantissa alignment shift. |
+| `MultiPrecision<N>.BitDecrement` | 93.75% (15/16) | 100% (16/16) | NaN input. |
+| `MultiPrecision<N>.BitIncrement` | 93.75% (15/16) | 100% (16/16) | NaN input. |
+| `MultiPrecision<N>.Ldexp` | 75% (3/4) | 100% (4/4) | Nonfinite input to the long-exponent overload. |
+| `MultiPrecision<N>.Mul` | 71.74% (33/46) | 76.09% (35/46) | NaN handling during remainder evaluation. |
+| `MultiPrecision<N>.op_Modulus` | 62.5% (5/8) | 100% (8/8) | Signed-zero divisors and NaN in either operand. |
+| `MultiPrecision<N>.Rcp` | 75% (9/12) | 100% (12/12) | NaN, positive infinity, and both signs of zero. |
+| `MultiPrecision<N>.RoundMantissa` | 50% (5/10) | 100% (10/10) | Invalid bit counts, a zero bit count, signed zero, infinity, and NaN. |
+| `MultiPrecision<N>.Truncate` | 66.67% (4/6) | 83.33% (5/6) | Nonfinite quotient during remainder evaluation. |
+| `MultiPrecision<N>.TruncateMantissa` | 50% (5/10) | 100% (10/10) | Invalid bit counts, a zero bit count, signed zero, infinity, and NaN. |
+
+Public mixed addition and subtraction handle zero scalars before entering the mantissa helpers. The subtraction core also limits the exponent gap before calling the scalar mantissa subtraction routine, keeping its out-of-range shift and invalid exponent outcomes outside the public path.
+
+## Focused power, min/max, and integer-classification coverage
+
+On 2027-01-01 the focused Debug runs passed nine existing tests before the additions and 14 tests after them. With the collector configuration above, the focused count increased from 451 to 465 out of 1,948 branch outcomes.
+
+The existing selection comprised `MinMaxTest`, `PowTest`, `PowUnnormalValueTest`, `IsIntegerTest`, `TruncateTest`, `TruncateUnnormalValueTest`, `FloorTest`, `CeilingTest`, and `RoundTest`. The follow-up kept those tests and included the five new cases. The Coverlet and TRX reports are under `TestResults/basic-arithmetic-coverage-02/before/` and `TestResults/basic-arithmetic-coverage-02/after/`.
+
+| Function | Before | After | Branches exercised |
+| --- | ---: | ---: | --- |
+| `MultiPrecision<N>.Clamp` | 0% (0/2) | 100% (2/2) | Ordered and inverted bounds. Tests also verify equal bounds and clamping at each end. |
+| `MultiPrecision<N>.IsEvenInteger` | 50% (1/2) | 100% (2/2) | Fractional and nonfinite values fail the integer check. |
+| `MultiPrecision<N>.IsOddInteger` | 50% (1/2) | 100% (2/2) | Fractional and nonfinite values fail the integer check. |
+| `MultiPrecision<N>.Max` | 66.67% (4/6) | 100% (6/6) | NaN in either operand. |
+| `MultiPrecision<N>.Min` | 66.67% (4/6) | 100% (6/6) | NaN in either operand. |
+| `MultiPrecision<N>.op_Equality` | 70% (14/20) | 90% (18/20) | NaN handling during numeric comparisons. |
+| `MultiPrecision<N>.Pow` | 87.5% (14/16) | 100% (16/16) | Negative base with a fractional exponent and NaN with a zero exponent in the real-exponent overload. |
+
+The parity tests also verify signed integer values immediately below the truncation exponent cutoff. Cases at the cutoff are recorded in [issue 0009](0009_B_C_Truncate_accept-finite-values-with-no-fractional-bits.md).
+
+## Focused comparisons, signed classification, and numeric conversions
+
+On 2027-01-01 the focused Debug runs passed ten existing tests before the additions and 17 tests after them. With the collector configuration above, the focused count increased from 379 to 409 out of 1,948 branch outcomes.
+
+The existing selection in `MultiPrecisionTest.Common.MultiPrecisionTest` comprised `CmpTest`, `NullCmpTest`, `NearlyEqualBitsTest`, `IsPositiveNegativeTest`, `Int64Test`, `DoubleTest`, `DecimalTest`, `TryConvertFromChecked`, `TryConvertToChecked`, and `TryConvertToSaturating`. The follow-up included those tests and the seven new cases. The Coverlet and TRX reports are under `TestResults/basic-arithmetic-coverage-03/before-comparison/` and `TestResults/basic-arithmetic-coverage-03/after-verified/`.
+
+| Function | Before | After | Branches exercised |
+| --- | ---: | ---: | --- |
+| `MultiPrecision<N>.CompareTo` | 0% (0/8) | 100% (8/8) | Typed null comparison, ordering against infinities, equal values, and incompatible object operands. |
+| `MultiPrecision<N>.Equals` | 40% (4/10) | 100% (10/10) | Comparer and object overloads with equal and unequal values, NaN, and incompatible types. |
+| `MultiPrecision<N>.IsInfinity` | 50% (1/2) | 100% (2/2) | Infinity classification for finite inputs and both infinity signs. |
+| `MultiPrecision<N>.IsMinusZero` | 0% (0/2) | 100% (2/2) | Finite nonzero values and both zero signs. |
+| `MultiPrecision<N>.IsNegativeInfinity` | 50% (1/2) | 100% (2/2) | Both infinity signs and finite values. |
+| `MultiPrecision<N>.IsPlusZero` | 0% (0/2) | 100% (2/2) | Finite nonzero values and both zero signs. |
+| `MultiPrecision<N>.IsPositiveInfinity` | 50% (1/2) | 100% (2/2) | Both infinity signs and finite values. |
+| `MultiPrecision<N>.NearlyEqualBits` | 80% (16/20) | 100% (20/20) | NaN in either position and equality between the two zero signs. |
+| `MultiPrecision<N>.op_Explicit` | 94.44% (17/18) | 100% (18/18) | NaN rejection in the Int64 conversion. |
+| `MultiPrecision<N>.TryConvertFromChecked` | 91.67% (22/24) | 100% (24/24) | Decimal input. |
+| `MultiPrecision<N>.TryConvertToChecked` | 90% (9/10) | 100% (10/10) | Unsupported destination type. |
+| `MultiPrecision<N>.TryConvertToSaturating` | 90% (9/10) | 100% (10/10) | Unsupported destination type. |
+
+## Focused logarithm and exponential coverage
+
+On 2027-01-01 the focused Debug runs passed 15 existing tests before the additions and 19 tests after them. With the collector configuration above, the focused count increased from 444 to 468 out of 1,948 branch outcomes.
+
+The existing selection comprised `Log2Test`, `Log2BorderTest`, `Log2UnnormalValueTest`, `Log2OverFlowTest`, `LogTest`, `Log1pTest`, `Log1pBorderTest`, `Log10Test`, `ExpTest`, `Expm1Test`, `Expm1BorderTest`, `Pow2Test`, `Pow2BorderTest`, `Pow2UnnormalValueTest`, and `Pow10Test`. The follow-up also included the four new cases. The Coverlet and TRX reports are under `TestResults/basic-arithmetic-coverage-04/before/` and `TestResults/basic-arithmetic-coverage-04/after-verified/`.
+
+The new tests verify logarithms around the fourth root of eight, the `Log1p` domain boundary at -1, tiny signed inputs to `Log1p` and `Expm1`, and the representable exponent limits of `Pow2`.
+
+| Function | Before | After | Branches exercised |
+| --- | ---: | ---: | --- |
+| `MultiPrecision<N>.Log2` | 92.31% (24/26) | 96.15% (25/26) | Rounding the squared significand across the normalization boundary during fractional-bit extraction. |
+| `MultiPrecision<N>.CompareTo` | 0% (0/8) | 50% (4/8) | Ordering the logarithms of the two neighbors around three quarters. |
+| `MultiPrecision<N>.get_MaxValue` | 0% (0/2) | 100% (2/2) | Maximum finite value during exponent-limit checks. |
+| `MultiPrecision<N>.get_MinusOne` | 0% (0/2) | 100% (2/2) | Expected value of `Expm1` at negative infinity. |
+| `MultiPrecision<N>.IsMinusZero` | 0% (0/2) | 50% (1/2) | Negative zero returned by `Log1p`. |
+| `MultiPrecision<N>.IsPlusZero` | 0% (0/2) | 50% (1/2) | Positive zero from `Expm1` and underflow in `Pow2`. |
+| `MultiPrecision<N>.Mul` | 71.74% (33/46) | 78.26% (36/46) | NaN and infinity during exponential evaluation. |
+| `MultiPrecision<N>.Sqrt` | 0% (0/12) | 66.67% (8/12) | Constructing the fourth root of eight at a wider precision. |
+| `MultiPrecision<N>.Sub` | 68.75% (22/32) | 71.88% (23/32) | NaN during the scalar subtraction in `Expm1`. |
+| `MultiPrecisionUtil.Convert` | 80% (8/10) | 90% (9/10) | NaN propagation across precisions during exponential evaluation. |
+
+The remaining `Log2` branch is the iteration-limit exit in the initial normalization loop. For a non-unit normalized significand, each square that stays below the normalization threshold at least doubles its distance above one. Normalization therefore occurs before the loop's limit of twice the mantissa width.
+
+## Focused trigonometric and hyperbolic coverage
+
+On 2027-01-01 the focused Debug runs passed 12 existing tests before the additions and 16 tests after them. With the collector configuration above, the focused count increased from 493 to 499 out of 1,948 branch outcomes.
+
+The existing selection comprised `AsinTest`, `AcosTest`, `AsinBorderTest`, `AcosBorderTest`, `AsinUnnormalValueTest`, `AcosUnnormalValueTest`, `Atan2Test`, `Atan2UnnormalValueTest`, `TanhTest`, `TanhBorderTest`, `SinhTest`, and `CoshTest`. The follow-up also included four tests for the Asin and Acos endpoints, the Asin algorithm boundary, finite Atan2 axes, and Tanh special values and finite limits. The Coverlet and TRX reports are under `TestResults/basic-arithmetic-coverage-05/before/` and `TestResults/basic-arithmetic-coverage-05/after/`.
+
+| Function | Before | After | Branches exercised |
+| --- | ---: | ---: | --- |
+| `MultiPrecision<N> (constructor)` | 83.33% (10/12) | 91.67% (11/12) | Rounding a full mantissa into the next exponent. |
+| `MultiPrecision<N>.Asin` | 83.33% (10/12) | 100% (12/12) | Both endpoints of the domain, at -1 and 1. |
+| `MultiPrecision<N>.IsMinusZero` | 0% (0/2) | 50% (1/2) | Negative zero returned by Asin. |
+| `MultiPrecision<N>.IsPlusZero` | 0% (0/2) | 50% (1/2) | Positive zero returned on covered axes and endpoints. |
+| `MultiPrecision<N>.Tanh` | 83.33% (5/6) | 100% (6/6) | NaN input. |
+
+The focused run also verified the Asin switch at `Sqrt2 / 2` using both representable neighbors and the angle `Pi / 4`. The missing outcome in the `SquareAsin` entry assertion concerns arguments outside its valid interval. The coefficient table's nonfinite-factorial guard did not run at the tested precisions.
+
+## Focused root, precision-conversion, and scaling coverage
+
+On 2027-01-01 the focused Debug runs passed 12 existing tests before the additions and 18 tests after them. With the collector configuration above, the focused count increased from 358 to 367 out of 1,948 branch outcomes.
+
+The existing selection comprised `SqrtTest`, `SqrtBorderTest`, `CbrtTest`, `CbrtBorderTest`, `CbrtUnnormalValueTest`, `LdexpTest`, `LdexpUnnormalValueTest`, `LdexpLongSpecialValuesTest`, `Sqrt2Test`, `Sqrt2DigitsTest`, `ConvertRoundTest`, and `ConvertSizeTest`. The follow-up also included six new cases. The Coverlet and TRX reports are under `TestResults/basic-arithmetic-coverage-06/before/` and `TestResults/basic-arithmetic-coverage-06/after/`.
+
+| Function | Before | After | Branches exercised |
+| --- | ---: | ---: | --- |
+| `MultiPrecision<N>.GenerateSqrt2` | 25% (1/4) | 100% (4/4) | Computation beyond the constant table, including entry into and exit from the generation loop. |
+| `MultiPrecision<N>.get_MaxValue` | 0% (0/2) | 100% (2/2) | Maximum finite exponent used in the root and scaling tests. |
+| `MultiPrecision<N>.IsPlusZero` | 0% (0/2) | 50% (1/2) | Positive zero from Sqrt and from scaling below the exponent range. |
+| `MultiPrecision<N>.Sqrt` | 75% (9/12) | 100% (12/12) | Negative inputs, NaN, and positive infinity. |
+
+The constant test checks the last table-backed precision and the first computed precision by comparing the squared rounding midpoints with an exact integer reference. The new cases also verify square and cube roots near the exponent limits, narrowing halfway cases of both signs, narrowing that carries into the next exponent, and the signed limits of long-exponent scaling.
+
+## Focused decimal parsing and formatting coverage
+
+On 2027-01-01 the focused Debug runs passed seven existing tests before the additions and 13 tests after them. With the collector configuration above, the focused count increased from 365 to 383 out of 1,948 branch outcomes.
+
+The existing selection comprised `FormatParseTest`, `ParseDigitsTest`, `ParseZeroTest`, `BadParseTest`, `ParseIrregularTest`, `ToStringTest`, and `ToStringFormatTest`. The follow-up also included six new tests. The Coverlet and TRX reports are under `TestResults/basic-arithmetic-coverage-07/before/` and `TestResults/basic-arithmetic-coverage-07/after-verified/`.
+
+| Function | Before | After | Branches exercised |
+| --- | ---: | ---: | --- |
+| `MultiPrecision<N>.IsMinusZero` | 0% (0/2) | 50% (1/2) | Negative zero in a parsed result. |
+| `MultiPrecision<N>.IsPlusZero` | 0% (0/2) | 50% (1/2) | Positive-zero result for invalid input to TryParse. |
+| `MultiPrecision<N>.Parse` | 96.43% (27/28) | 100% (28/28) | Uppercase scientific exponent in both string and span parsing. |
+| `MultiPrecision<N>.ToString` | 77.59% (45/58) | 100% (58/58) | Invalid format specifiers, null format, NaN, both infinity signs, and signed zeros in default and scientific output. |
+| `MultiPrecision<N>.TryFormat` | 50% (2/4) | 100% (4/4) | Empty format selection and an insufficient destination span. An exactly sized span also verifies the successful write. |
+
+The rounding tests also verify an exact decimal tie and rounding that carries into the next decimal exponent. The remaining uncovered outcome in `ToStringCore` belongs to the Debug assertion on the decimal scaling factor.
+
+## Full-suite baseline by function
 
 The table lists 397 function groups measured by `MultiPrecisionTest`. Counts are covered/total instrumented branch outcomes, summed across overloads. `N/A` means zero instrumented branch outcomes.
 
