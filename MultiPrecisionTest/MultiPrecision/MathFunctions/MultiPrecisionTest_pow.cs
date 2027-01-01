@@ -248,5 +248,37 @@ namespace MultiPrecisionTest.Functions {
             Assert.IsTrue(result == lower || result == MultiPrecision<Pow2.N4>.BitIncrement(lower));
             Assert.AreEqual(-result, MultiPrecision<Pow2.N4>.Cube(-(one + midpointCase)));
         }
+
+        [TestMethod]
+        public void PowInfiniteRealExponentMagnitudeTest() {
+            MultiPrecision<Pow2.N4> half = MultiPrecision<Pow2.N4>.Point5;
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> plusInfinity = MultiPrecision<Pow2.N4>.PositiveInfinity;
+            MultiPrecision<Pow2.N4> minusInfinity = MultiPrecision<Pow2.N4>.NegativeInfinity;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(half, plusInfinity)));
+            Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Pow(half, minusInfinity));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow(one, plusInfinity));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow(one, minusInfinity));
+            Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Pow(2, plusInfinity));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(2, minusInfinity)));
+
+            //TODO CHECK 0053: Pow(-One, ±Infinity) returns NaN. Math.Pow returns one for both.
+        }
+
+        [TestMethod]
+        public void PowRealExponentAtParityLimitTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One, minusOne = MultiPrecision<Pow2.N4>.MinusOne;
+            MultiPrecision<Pow2.N4> firstEvenOnly = MultiPrecision<Pow2.N4>.Ldexp(1, MultiPrecision<Pow2.N4>.Bits);
+            MultiPrecision<Pow2.N4> lastOdd = MultiPrecision<Pow2.N4>.BitDecrement(firstEvenOnly);
+            MultiPrecision<Pow2.N4> followingEven = MultiPrecision<Pow2.N4>.BitIncrement(firstEvenOnly);
+
+            Assert.AreEqual(minusOne, MultiPrecision<Pow2.N4>.Pow(minusOne, lastOdd));
+            Assert.AreEqual(minusOne, MultiPrecision<Pow2.N4>.Pow(minusOne, -lastOdd));
+            foreach (MultiPrecision<Pow2.N4> exponent in new[] { firstEvenOnly, followingEven }) {
+                Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow(minusOne, exponent));
+                Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow(minusOne, -exponent));
+            }
+        }
     }
 }

@@ -6,9 +6,9 @@ At `Pow2.N4`, the midpoint between one and `BitIncrement(One)` is `1 + 2^-128`. 
 
 [Parse](../MultiPrecision/MultiPrecision/Common/MultiPrecision_parse.cs#L56) truncates the decimal significand before scaling and rounding. The three inputs share the retained prefix, which loses the information needed to distinguish them.
 
-## Issue level B
+## Issue level D
 
-Decimal inputs close to a binary rounding boundary can be converted to the wrong representable number.
+The reproduced midpoint cases select the adjacent binary value, one unit in the last place from the correctly rounded result.
 
 ## Fix difficulty B
 
@@ -20,4 +20,4 @@ Retain the rounding information needed to compare an input against an exact bina
 
 ## Resolution status
 
-Open. Reproduced all three decimal cases on `Pow2.N4`. The exact midpoint comparison using `BigInteger` is deferred under the current restriction. Both the digit count and decimal exponent can make the exact comparison exceed the existing fixed-width workspace.
+Open. Reproduced all three decimal cases on `Pow2.N4`. The exact midpoint comparison using `BigInteger` is deferred until the user explicitly instructs us to proceed with that approach. Both the digit count and decimal exponent can make the exact comparison exceed the existing fixed-width workspace.

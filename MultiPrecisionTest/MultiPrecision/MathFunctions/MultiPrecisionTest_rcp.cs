@@ -80,6 +80,29 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void ReciprocalNeighborsOfOutputMidpointTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            const long belowMidpoint = 6_521_908_912_666_391_106L;
+
+            // For x = 1 + d, 1/x = 1 - d + d²/(1 + d). These adjacent inputs put
+            // the correction on opposite sides of half the output spacing.
+            foreach (long k in new[] { belowMidpoint, belowMidpoint + 1 }) {
+                MultiPrecision<Pow2.N4> offset = MultiPrecision<Pow2.N4>.Ldexp(k, 1 - MultiPrecision<Pow2.N4>.Bits);
+                MultiPrecision<Pow2.N4> x = one + offset, lower = one - offset;
+                MultiPrecision<Pow2.N4> expected = k == belowMidpoint ? lower : MultiPrecision<Pow2.N4>.BitIncrement(lower);
+
+                Assert.AreEqual(expected, 1L / x);
+                Assert.AreEqual(-expected, 1L / -x);
+                if (k == belowMidpoint) {
+                    //TODO CHECK 0052: Rcp rounds to BitIncrement(lower) instead of lower.
+                    continue;
+                }
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Rcp(x));
+                Assert.AreEqual(-expected, MultiPrecision<Pow2.N4>.Rcp(-x));
+            }
+        }
+
+        [TestMethod]
         public void RcpBorderTest() {
             MultiPrecision<Pow2.N8>[] borders = [-2, -1, -0.5, 0.5, 1, 2];
 

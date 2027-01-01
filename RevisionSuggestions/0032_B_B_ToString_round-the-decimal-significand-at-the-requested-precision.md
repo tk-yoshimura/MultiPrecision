@@ -10,7 +10,7 @@ At `Pow2.N4`, `BitDecrement((MultiPrecision<Pow2.N4>)1.125).ToString("E2")` retu
 
 Scientific formatting can display the wrong final digit on valid inputs near decimal rounding boundaries.
 
-## Fix difficulty C
+## Fix difficulty B
 
 The formatting calculation needs enough retained precision or an exact remainder comparison to decide the requested rounding direction.
 
@@ -20,4 +20,4 @@ Round to the requested decimal precision using the original input's relation to 
 
 ## Resolution status
 
-Open. Reproduced the incorrect final digit on `Pow2.N4`. The exact midpoint comparison using `BigInteger` is deferred under the current restriction. Across the supported exponent range, the exact powers of five used in that comparison can exceed the existing fixed-width workspace.
+Open. Reproduced the incorrect final digit on `Pow2.N4`. The exact midpoint comparison using `BigInteger` is deferred until the user explicitly instructs us to proceed with that approach. Across the supported exponent range, the exact powers of five used in that comparison can exceed the existing fixed-width workspace.

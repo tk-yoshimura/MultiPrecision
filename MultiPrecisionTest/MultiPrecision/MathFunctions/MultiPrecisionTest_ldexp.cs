@@ -123,5 +123,24 @@ namespace MultiPrecisionTest.Functions {
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.Zero, long.MaxValue)));
             Assert.AreEqual(MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -42), MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -42L));
         }
+
+        [TestMethod]
+        public void LdexpIntShiftsAtRangeLimitsTest() {
+            MultiPrecision<Pow2.N4> significand = 1.5;
+            long minExponent = MultiPrecision<Pow2.N4>.Epsilon.Exponent;
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            MultiPrecision<Pow2.N4> smallestAtSignificand = MultiPrecision<Pow2.N4>.Ldexp(significand, minExponent);
+            MultiPrecision<Pow2.N4> largestAtSignificand = MultiPrecision<Pow2.N4>.Ldexp(significand, maxExponent);
+
+            Assert.AreEqual(smallestAtSignificand, MultiPrecision<Pow2.N4>.Ldexp(3, int.MinValue));
+            Assert.AreEqual(-smallestAtSignificand, MultiPrecision<Pow2.N4>.Ldexp(-3, int.MinValue));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Ldexp(significand, int.MinValue)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Ldexp(-significand, int.MinValue)));
+
+            Assert.AreEqual(largestAtSignificand, MultiPrecision<Pow2.N4>.Ldexp(0.75, int.MaxValue));
+            Assert.AreEqual(-largestAtSignificand, MultiPrecision<Pow2.N4>.Ldexp(-0.75, int.MaxValue));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Ldexp(3, int.MaxValue)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(MultiPrecision<Pow2.N4>.Ldexp(-3, int.MaxValue)));
+        }
     }
 }

@@ -201,7 +201,7 @@ The rounding and selection review identified [a rounded tolerance boundary in Ne
 
 The power and root review identified [rounding between the products in Cube]([Resolved]0043_C_C_Cube_round-the-cube-after-the-final-product.md) and [rounding through an output midpoint in Cbrt]([Resolved]0044_D_C_Cbrt_resolve-working-precision-midpoints.md).
 
-The remainder and sequence review extended [the remainder rounding issue](0002_B_B_Remainder_preserve-the-remainder-for-large-finite-quotients.md) with quotients near three and identified [NaN contamination in compensated sums]([Resolved]0045_B_D_Sum_handle-infinities-in-compensated-addition.md), [overflow before averaging]([Resolved]0046_B_C_Average_avoid-overflow-before-division.md), [cancellation in population variance]([Resolved]0047_B_C_Variance_preserve-small-spread-at-large-offsets.md), [counting a second sequence traversal]([Resolved]0048_C_D_Average_count-the-elements-during-the-sum-pass.md), and [double rounding in division]([Resolved]0049_C_C_Div_avoid-rounding-twice-during-normalization.md).
+The remainder and sequence review extended [the remainder rounding issue]([Resolved]0002_B_B_Remainder_preserve-the-remainder-for-large-finite-quotients.md) with quotients near three and identified [NaN contamination in compensated sums]([Resolved]0045_B_D_Sum_handle-infinities-in-compensated-addition.md), [overflow before averaging]([Resolved]0046_B_C_Average_avoid-overflow-before-division.md), [cancellation in population variance]([Resolved]0047_B_C_Variance_preserve-small-spread-at-large-offsets.md), [counting a second sequence traversal]([Resolved]0048_C_D_Average_count-the-elements-during-the-sum-pass.md), and [double rounding in division]([Resolved]0049_C_C_Div_avoid-rounding-twice-during-normalization.md).
 
 The exponential boundary review identified [a mantissa carry discarded before normalization]([Resolved]0050_B_D_Pow2_preserve-the-mantissa-carry-after-rounding.md) and [loss of neighboring fractional exponents during fixed-point conversion]([Resolved]0051_C_C_Pow2_retain-fractional-precision-near-integer-exponents.md).
 
@@ -209,7 +209,7 @@ The exponential boundary review identified [a mantissa carry discarded before no
 
 The Debug build of `MultiPrecisionTest` passed all 49 tests in the focused run for issues 0034–0051. A second run passed 28 related arithmetic and function tests selected by test class and method name. Both runs used filters and functional assertions without collecting coverage. The console logs are in `TestResults/issue-c-d-round2-focused.log` and `TestResults/issue-c-d-round2-related-verified.log`.
 
-[Issue 0032](0032_B_C_ToString_round-the-decimal-significand-at-the-requested-precision.md) remains open because the proposed exact decimal midpoint calculation uses `BigInteger`.
+[Issue 0032](0032_B_B_ToString_round-the-decimal-significand-at-the-requested-precision.md) remains open because the proposed exact decimal midpoint calculation uses `BigInteger`.
 
 ### Midpoint performance follow-up
 
@@ -222,6 +222,29 @@ The table gives the reduction in time per operation in a local .NET 10 Release b
 | `Cube`, ordinary inputs | 1.5% | 4.2% |
 | `Sqrt`, midpoint inputs | 14.6% | 8.5% |
 | `Cbrt`, midpoint inputs | 14.7% | 11.5% |
+
+### Multiplication, division, remainder, and reciprocal boundaries
+
+| Functions | Added test cases |
+| --- | --- |
+| `Mul` | Rounding a product across a power of two, including a carry beyond the largest finite exponent for both signs. [Multiplication carry](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L797) |
+| `Mul`, `Div` | Exact scaling and signed zeros with `long.MinValue` as an operand to the floating-point arithmetic overloads. [Minimum long operand](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L819) |
+| `op_Modulus` | A smaller dividend with the same exponent, a zero remainder before and during reduction across a large exponent gap, and signed underflow of a nonzero remainder. [Remainder zero paths](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L995) |
+| `Div`, `Rcp` | Division on both sides of a reciprocal rounding midpoint and the verified result of `Rcp` on the upper side, for both input signs. [Reciprocal midpoint tests](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_rcp.cs#L83) |
+
+All 17 selected Debug tests passed. The log is in `TestResults/arithmetic-boundary-followup/focused-tests.log`. These checks were run without collecting coverage. The incorrect reciprocal rounding on the lower side is tracked in [issue 0052](0052_D_C_Rcp_round-on-the-correct-side-of-output-midpoints.md).
+
+### Scalar alignment, exponent scaling, and power boundaries
+
+| Functions | Added test cases |
+| --- | --- |
+| `Add`, `Sub` | Floating-point operands immediately below, at, and above the half-step on each side of a unit `long` operand. The tests exercise early return and mantissa alignment with both result signs and operand orders. [Small floating-point operands](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L1032) |
+| `Ldexp` | The smallest and largest finite exponents with a non-unit significand, and signed saturation of the `int` overload at both ends. [Int shift limits](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_ldexp.cs#L128) |
+| `Pow` | Both infinite real exponents for positive bases below, at, and above one. The negative-base checks also cover the largest representable odd exponent and the first exponents whose spacing is two. [Infinite exponents](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L253), [real exponent parity limit](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L270) |
+
+The two uncovered scalar alignment outcomes in the original baseline are the zero-scalar alternatives in the internal `Add` and `Diff` helpers. The public scalar overloads handle zero before calling those helpers.
+
+The focused Debug run passed all 23 related tests. The log is in `TestResults/basic-arithmetic-branch-followup/focused-tests.log`. The negative unit base case is tracked in [issue 0053](0053_C_D_Pow_handle-negative-unit-base-with-infinite-exponents.md).
 
 ## Full-suite baseline by function
 
