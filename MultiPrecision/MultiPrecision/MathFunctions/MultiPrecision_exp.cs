@@ -9,6 +9,9 @@
         }
 
         public static MultiPrecision<N> Expm1(MultiPrecision<N> x) {
+            if (IsZero(x)) {
+                return x;
+            }
             if (x.Exponent >= 0) {
                 return Exp(x) - 1;
             }

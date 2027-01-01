@@ -20,4 +20,4 @@ Use `d = x - 1` and evaluate `Log1p(d + sqrt(d * (d + 2)))` near one. Verify the
 
 ## Resolution status
 
-Open. Reproduced on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Near one, Acosh uses Log1p on an expression formed from the accurately computed offset. Verified by [AcoshNearestToOneTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_arsinharcosh.cs#L200) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_arsinharcosh.cs#L15).

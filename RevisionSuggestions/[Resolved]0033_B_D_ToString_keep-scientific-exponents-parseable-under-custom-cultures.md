@@ -20,4 +20,4 @@ Use consistent exponent signs across the default and explicit scientific formatt
 
 ## Resolution status
 
-Open. Reproduced the failed round trip on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Default and explicit scientific formats print decimal exponents with the invariant culture so their output can be parsed under a custom culture. Verified by [ScientificCultureRoundTripTest](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_tostr.cs#L229) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Common/MultiPrecision_tostr.cs#L9).

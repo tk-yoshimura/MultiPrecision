@@ -48,7 +48,7 @@ The existing selection comprised `MinMaxTest`, `PowTest`, `PowUnnormalValueTest`
 | `MultiPrecision<N>.op_Equality` | 70% (14/20) | 90% (18/20) | NaN handling during numeric comparisons. |
 | `MultiPrecision<N>.Pow` | 87.5% (14/16) | 100% (16/16) | Negative base with a fractional exponent and NaN with a zero exponent in the real-exponent overload. |
 
-The parity tests also verify signed integer values immediately below the truncation exponent cutoff. Cases at the cutoff are recorded in [issue 0009](0009_B_C_Truncate_accept-finite-values-with-no-fractional-bits.md).
+The parity tests also verify signed integer values immediately below the truncation exponent cutoff. Cases at the cutoff are recorded in [issue 0009]([Resolved]0009_B_C_Truncate_accept-finite-values-with-no-fractional-bits.md).
 
 ## Focused comparisons, signed classification, and numeric conversions
 
@@ -140,6 +140,40 @@ The existing selection comprised `FormatParseTest`, `ParseDigitsTest`, `ParseZer
 | `MultiPrecision<N>.TryFormat` | 50% (2/4) | 100% (4/4) | Empty format selection and an insufficient destination span. An exactly sized span also verifies the successful write. |
 
 The rounding tests also verify an exact decimal tie and rounding that carries into the next decimal exponent. The remaining uncovered outcome in `ToStringCore` belongs to the Debug assertion on the decimal scaling factor.
+
+## Focused elementary constant generation coverage
+
+On 2027-01-01 the focused Debug runs passed seven existing tests before the additions and nine tests after them. With the collector configuration above, the focused count increased from 176 to 223 out of 1,948 branch outcomes.
+
+The existing selection comprised `ETest`, `EDigitsTest`, `PiTest`, `PiDigitsTest`, `RcpPiTest`, `RcpPiDigitsTest`, and `Sqrt2TableBoundaryTest`. The follow-up also included [ETableBoundaryTest](../MultiPrecisionTest/MultiPrecision/MathConstants/MultiPrecisionTest_e.cs#L34) and [PiAndReciprocalTableBoundaryTest](../MultiPrecisionTest/MultiPrecision/MathConstants/MultiPrecisionTest_pi.cs#L60). The Coverlet and TRX reports are under `TestResults/basic-arithmetic-coverage-08/before/` and `TestResults/basic-arithmetic-coverage-08/after/`.
+
+The new tests verify the rounded values of `E`, `Pi`, and `RcpPi` at 33,280 and 33,312 bits. The references use exact factorial-series bounds for e and exact integer bounds from Machin's formula for pi. The reciprocal check compares the same pi bounds against the reciprocal's rounding midpoints.
+
+| Function | Before | After | Branches exercised |
+| --- | ---: | ---: | --- |
+| `Mantissa<N>.Adjust` | 75% (3/4) | 100% (4/4) | Mantissa normalization while computing the constants. |
+| `MultiPrecision<N>.Add` | 45.83% (22/48) | 50% (24/48) | Mantissa alignment for different exponents. |
+| `MultiPrecision<N>.Diff` | 65% (13/20) | 75% (15/20) | Large exponent gaps in floating-point and scalar subtraction. |
+| `MultiPrecision<N>.Div` | 0% (0/48) | 29.17% (14/48) | Finite division by both scalar and floating-point divisors. |
+| `MultiPrecision<N>.GenerateE` | 25% (1/4) | 100% (4/4) | Factorial-series generation beyond the table, including loop termination. |
+| `MultiPrecision<N>.GeneratePi` | 25% (1/4) | 100% (4/4) | Arithmetic-geometric mean iteration beyond the table, including loop termination. |
+| `MultiPrecision<N>.Mul` | 36.96% (17/46) | 56.52% (26/46) | Finite zero products and scalar products during constant generation. |
+| `MultiPrecision<N>.Sqrt` | 0% (0/12) | 66.67% (8/12) | Positive square roots in the arithmetic-geometric mean iteration. |
+| `MultiPrecision<N>.Sub` | 37.5% (12/32) | 53.125% (17/32) | Finite subtraction in the arithmetic-geometric mean iteration. |
+
+A separate check verified the 33,312-bit `Lb10` result against exact series bounds using `log2(10) = 3 + atanh(1/9) / atanh(1/3)`. Generation took about 48 seconds in that Debug run.
+
+## Arithmetic boundary cases pending verification
+
+Test execution and coverage collection for this batch are deferred. The figures below are from the earlier baseline.
+
+| Functions | Added test cases |
+| --- | --- |
+| `Add`, `Sub` | Exponent gaps around the mantissa width, carry into the next exponent, and scalar alignment around the subtraction guard word. [Alignment at the mantissa width](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L668), [carry across a power of two](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L688), [long operand alignment](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L721). |
+| `Add`, `Sub`, `Mul`, `Div` | Overflow and signed underflow through floating-point and long overloads, including a result at the smallest finite magnitude. [Arithmetic exponent saturation](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L743). |
+| `Ldexp` | The first and last finite exponents and the adjacent saturation points for both signs with a non-unit significand. [Long-shift limits](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_ldexp.cs#L65). |
+
+Source inspection identified [a discarded subtraction offset](0034_B_C_Sub_retain-offsets-below-a-power-of-two.md), [double rounding in addition](0035_B_C_Add_avoid-double-rounding-across-a-power-of-two.md), [the zero sign after exact cancellation](0036_C_D_Add-Sub_return-positive-zero-on-exact-cancellation.md), and [double rounding in subtraction with a long operand](0037_B_C_Sub_keep-long-subtrahend-bits-through-normalization.md). Their runtime reproduction is pending.
 
 ## Full-suite baseline by function
 

@@ -7,7 +7,7 @@
                 return NaN;
             }
 
-            return (a < b) ? a : b;
+            return a < b || (IsMinusZero(a) && IsPlusZero(b)) ? a : b;
         }
 
         public static MultiPrecision<N> Max(MultiPrecision<N> a, MultiPrecision<N> b) {
@@ -15,7 +15,7 @@
                 return NaN;
             }
 
-            return (a > b) ? a : b;
+            return a > b || (IsPlusZero(a) && IsMinusZero(b)) ? a : b;
         }
 
         public static MultiPrecision<N> Clamp(MultiPrecision<N> v, MultiPrecision<N> min, MultiPrecision<N> max) {

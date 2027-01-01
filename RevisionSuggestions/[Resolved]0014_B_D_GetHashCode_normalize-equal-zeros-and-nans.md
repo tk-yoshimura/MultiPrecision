@@ -20,4 +20,4 @@ Use a common hash code for both zero signs and a common hash code for values tha
 
 ## Resolution status
 
-Open. Reproduced unequal hash codes for equal zero and NaN pairs on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Equal signed zeros share a hash code, as do all NaNs. Verified by [EqualValuesHashCodeTest](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_cmp.cs#L250) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Common/MultiPrecision.cs#L131).

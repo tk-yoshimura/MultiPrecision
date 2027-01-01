@@ -20,4 +20,4 @@ Define a consistent ordering for NaN and return zero for two NaN values. Verify 
 
 ## Resolution status
 
-Open. Reproduced all three comparisons on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. CompareTo sorts NaN before numeric values and compares two NaNs as equal. Verified by [CompareToOverloadsTest](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_cmp.cs#L210) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Common/MultiPrecision_cmp.cs#L112).

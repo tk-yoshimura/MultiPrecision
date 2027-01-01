@@ -51,17 +51,18 @@
         }
 
         public static MultiPrecision<N> operator %(MultiPrecision<N> a, MultiPrecision<N> b) {
-            if (IsZero(b) || IsNaN(a) || IsNaN(b)) {
+            if (!IsFinite(a) || IsZero(b) || IsNaN(b)) {
                 return NaN;
             }
 
-            if (!IsFinite(b)) {
+            if (!IsFinite(b) || IsZero(a)) {
                 return a;
             }
 
             MultiPrecision<N> c = Truncate(a / b) * b;
+            MultiPrecision<N> remainder = a - c;
 
-            return a - c;
+            return IsZero(remainder) ? CopySign(Zero, a) : remainder;
         }
 
         public static MultiPrecision<N> operator +(MultiPrecision<N> x) {
@@ -124,7 +125,7 @@
             }
 
             if (IsZero(a)) {
-                return -b;
+                return a.Sign == Sign.Plus && IsPlusZero(b) ? a : -b;
             }
             if (IsZero(b)) {
                 return a;
@@ -275,7 +276,7 @@
                 return NaN;
             }
             if (IsZero(a)) {
-                return a;
+                return a.Sign == UIntUtil.Sign(b) ? Zero : MinusZero;
             }
             if (!IsFinite(a)) {
                 if (b == 0) {

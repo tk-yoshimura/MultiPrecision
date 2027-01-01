@@ -20,4 +20,4 @@ Handle signed zeros directly and classify the shift against the destination expo
 
 ## Resolution status
 
-Open. Reproduced the exceptions on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Ldexp compares the long shift with representable bounds before adding it, preserving the sign on saturation. Verified by [LdexpLongEndpointsTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_ldexp.cs#L96) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_ldexp.cs#L13).

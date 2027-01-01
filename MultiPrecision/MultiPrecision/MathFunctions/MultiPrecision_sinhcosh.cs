@@ -20,17 +20,28 @@
                 return NaN;
             }
 
-            int x_thr = (int)double.Ceiling(0.17328679514 * (Bits + 1)); // = log(2) / 4 * (Bits + 1)
+            if (x.Exponent < 0) {
+                MultiPrecision<N> twice = 2 * x;
+                return Expm1(twice) / (Exp(twice) + 1);
+            }
 
-            if (Abs(x) < x_thr) {
-                MultiPrecision<N> x2 = 2 * x;
-                MultiPrecision<N> x2_expm1 = Expm1(x2), x2_expp1 = Exp(x2) + 1;
-                
-                return x2_expm1 / x2_expp1;
+            MultiPrecision<N> magnitude = Abs(x);
+
+            // Beyond this bound, 2*exp(-2*|x|) is below half of the spacing immediately below one.
+            if (magnitude >= Bits / 2 + 1) {
+                return CopySign(One, x);
             }
-            else {
-                return x.Sign == Sign.Plus ? One : MinusOne;
+
+            MultiPrecision<Plus1<N>> tail = MultiPrecision<Plus1<N>>.Exp(-2 * magnitude.Convert<Plus1<N>>());
+            MultiPrecision<Plus1<N>> deficit = 2 * tail / (1 + tail);
+            MultiPrecision<N> value = (1 - deficit).Convert<N>();
+
+            // Subtracting at working precision can round onto the midpoint below one.
+            if (value == One && deficit > MultiPrecision<Plus1<N>>.Ldexp(MultiPrecision<Plus1<N>>.One, -Bits - 1)) {
+                value = BitDecrement(One);
             }
+
+            return CopySign(value, x);
         }
     }
 }

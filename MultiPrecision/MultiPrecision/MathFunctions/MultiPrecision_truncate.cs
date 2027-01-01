@@ -7,14 +7,11 @@
                 return NaN;
             }
 
-            if (x.Exponent >= Mantissa<N>.Bits) {
-                throw new ArgumentException(
-                    "The Truncate function was given an input value with no decimal precision.",
-                    nameof(x)
-                );
+            if (x.Exponent >= Bits - 1) {
+                return x;
             }
             if (x.Exponent < 0) {
-                return Zero;
+                return CopySign(Zero, x);
             }
 
             UInt32[] vs = [.. x.mantissa.Value];

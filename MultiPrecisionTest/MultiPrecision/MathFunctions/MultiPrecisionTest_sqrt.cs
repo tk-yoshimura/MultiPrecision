@@ -136,5 +136,17 @@ namespace MultiPrecisionTest.Functions {
                 Console.Write("\n");
             }
         }
+
+        [TestMethod]
+        public void SqrtMidpointTest() {
+            foreach (int shift in new[] { -400, 0, 400 }) {
+                MultiPrecision<Pow2.N4> square = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, 2 * shift);
+                MultiPrecision<Pow2.N4> root = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, shift);
+
+                Assert.AreEqual(root, MultiPrecision<Pow2.N4>.Sqrt(square));
+                Assert.AreEqual(root, MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.BitIncrement(square)));
+                Assert.AreEqual(MultiPrecision<Pow2.N4>.BitIncrement(root), MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.BitIncrement(MultiPrecision<Pow2.N4>.BitIncrement(square))));
+            }
+        }
     }
 }

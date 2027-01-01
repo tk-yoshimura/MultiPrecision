@@ -7,7 +7,7 @@
                 return NaN;
             }
             if (!IsFinite(x)) {
-                return Zero;
+                return CopySign(Zero, x);
             }
             if (IsZero(x)) {
                 return x.Sign == Sign.Plus ? PositiveInfinity : NegativeInfinity;

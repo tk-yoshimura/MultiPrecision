@@ -20,4 +20,4 @@ Use a saturation bound derived from half the spacing below one, and verify the i
 
 ## Resolution status
 
-Open. Reproduced premature saturation on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Tanh evaluates the deficit from unity at working precision and rounds the resulting magnitude. The N8 regressions in TanhTest also exercise the transition near the saturation point. Verified by [TanhSaturationTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_sinhcosh.cs#L140) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_sinhcosh.cs#L18).

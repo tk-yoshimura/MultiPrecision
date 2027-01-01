@@ -50,8 +50,17 @@ namespace MultiPrecision {
         public static bool IsNegative(MultiPrecision<N> value) => value.Sign == Sign.Minus;
 
         public static bool IsInteger(MultiPrecision<N> value) => Truncate(value) == value;
-        public static bool IsEvenInteger(MultiPrecision<N> value) => IsInteger(value) && (Abs(value % 2) == 0);
-        public static bool IsOddInteger(MultiPrecision<N> value) => IsInteger(value) && (Abs(value % 2) == 1);
+        public static bool IsEvenInteger(MultiPrecision<N> value) => IsInteger(value) && !HasIntegerUnitsBit(value);
+        public static bool IsOddInteger(MultiPrecision<N> value) => IsInteger(value) && HasIntegerUnitsBit(value);
+
+        private static bool HasIntegerUnitsBit(MultiPrecision<N> value) {
+            if (value.Exponent < 0 || value.Exponent >= Bits) {
+                return false;
+            }
+
+            int bit = Bits - 1 - (int)value.Exponent;
+            return (value.mantissa.Value[bit / UIntUtil.UInt32Bits] & (1u << (bit % UIntUtil.UInt32Bits))) != 0;
+        }
 
         public static MultiPrecision<N> MaxMagnitude(MultiPrecision<N> x, MultiPrecision<N> y) => (Abs(x) > Abs(y) || IsNaN(x)) ? x : y;
         public static MultiPrecision<N> MaxMagnitudeNumber(MultiPrecision<N> x, MultiPrecision<N> y) => (Abs(x) > Abs(y) || IsNaN(y)) ? x : y;
@@ -59,9 +68,9 @@ namespace MultiPrecision {
         public static MultiPrecision<N> MinMagnitudeNumber(MultiPrecision<N> x, MultiPrecision<N> y) => (Abs(x) < Abs(y) || IsNaN(y)) ? x : y;
 
         public static MultiPrecision<N> Parse(string s, NumberStyles style, IFormatProvider provider) => Parse(s);
-        public static bool TryParse(string s, NumberStyles style, IFormatProvider provider, out MultiPrecision<N> result) => TryParse(s, out result);
+        public static bool TryParse([AllowNull] string s, NumberStyles style, IFormatProvider provider, out MultiPrecision<N> result) => TryParse(s, out result);
         public static MultiPrecision<N> Parse(string s, IFormatProvider provider) => Parse(s);
-        public static bool TryParse(string s, IFormatProvider provider, out MultiPrecision<N> result) => TryParse(s, out result);
+        public static bool TryParse([AllowNull] string s, IFormatProvider provider, out MultiPrecision<N> result) => TryParse(s, out result);
         public static MultiPrecision<N> Parse(ReadOnlySpan<char> s, IFormatProvider provider) => Parse(s.ToString());
         public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out MultiPrecision<N> result) => TryParse(s.ToString(), out result);
         public static MultiPrecision<N> Parse(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider provider) => Parse(s.ToString());
@@ -175,15 +184,16 @@ namespace MultiPrecision {
             }
         }
 
-        public bool Equals(MultiPrecision<N> x, MultiPrecision<N> y) => (x == y) || (IsNaN(x) && IsNaN(y));
-        public bool Equals(MultiPrecision<N> other) => (this == other) || (IsNaN(this) && IsNaN(other));
-        public override bool Equals(object obj) => (obj is MultiPrecision<N> n) && Equals(n);
+        public bool Equals([AllowNull] MultiPrecision<N> x, [AllowNull] MultiPrecision<N> y) =>
+            x == y || (x is not null && y is not null && IsNaN(x) && IsNaN(y));
+        public bool Equals([AllowNull] MultiPrecision<N> other) => Equals(this, other);
+        public override bool Equals([AllowNull] object obj) => (obj is MultiPrecision<N> n) && Equals(n);
 
         public int GetHashCode([DisallowNull] MultiPrecision<N> obj) => obj.GetHashCode();
 
-        public int CompareTo(object obj) {
-            if (obj is MultiPrecision<N> value) {
-                return CompareTo(value);
+        public int CompareTo([AllowNull] object obj) {
+            if (obj is null || obj is MultiPrecision<N>) {
+                return CompareTo((MultiPrecision<N>)obj);
             }
 
             throw new ArgumentException(null, nameof(obj));

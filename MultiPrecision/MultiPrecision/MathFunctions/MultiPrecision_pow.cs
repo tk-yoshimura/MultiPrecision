@@ -10,6 +10,9 @@
             if (IsZero(y)) {
                 return IsNaN(x) ? NaN : 1;
             }
+            if (IsInfinity(y) && x == One) {
+                return One;
+            }
 
             MultiPrecision<Plus1<N>> z = MultiPrecision<Plus1<N>>.Pow2(y.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.Log2(x.Convert<Plus1<N>>()));
 

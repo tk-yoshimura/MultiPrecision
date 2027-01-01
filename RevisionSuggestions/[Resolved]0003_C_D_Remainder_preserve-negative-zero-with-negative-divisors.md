@@ -20,4 +20,4 @@ Preserve the dividend sign for zero remainders. Cover all combinations of signed
 
 ## Resolution status
 
-Open. Reproduced on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Remainder preserves the dividend sign for a zero dividend and an exactly zero result. Verified by [RemSpecialValuesTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L635) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Arithmetics/MultiPrecision_arithmetics.cs#L53).

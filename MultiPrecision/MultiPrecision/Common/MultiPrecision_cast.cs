@@ -9,7 +9,7 @@ namespace MultiPrecision {
         }
 
         public static explicit operator float(MultiPrecision<N> v) {
-            return (float)(double)v;
+            return IsNaN(v) ? float.NaN : BitConverter.UInt32BitsToSingle((uint)v.ToBinaryBits(24, 127, 32));
         }
 
         public static explicit operator decimal(MultiPrecision<N> v) {
@@ -128,17 +128,52 @@ namespace MultiPrecision {
         }
 
         public double ToDouble() {
-            if (IsFinite(this)) {
-                UInt64 n = mantissa.MostSignificantDigits;
+            return IsNaN(this) ? double.NaN : BitConverter.UInt64BitsToDouble(ToBinaryBits(53, 1023, 64));
+        }
 
-                return (double)n * Math.Pow(2, (double)(Exponent - UIntUtil.UInt64Bits + 1)) * ((Sign == Sign.Plus) ? 1 : -1);
+        private ulong ToBinaryBits(int precision, int bias, int totalBits) {
+            ulong sign = Sign == Sign.Minus ? 1UL << (totalBits - 1) : 0UL;
+            int minimumNormalExponent = 1 - bias;
+
+            if (Exponent > bias) {
+                return sign | ((ulong)(2 * bias + 1) << (precision - 1));
             }
-            else if (mantissa.IsZero) {
-                return (Sign == Sign.Plus) ? double.PositiveInfinity : double.NegativeInfinity;
+            if (IsZero(this) || Exponent < minimumNormalExponent - precision) {
+                return sign;
             }
-            else {
-                return double.NaN;
+
+            int exponent = (int)Exponent;
+            int retainedBits = precision + Math.Min(0, exponent - minimumNormalExponent);
+            ulong significand = RoundBinarySignificand(retainedBits);
+
+            if (exponent >= minimumNormalExponent) {
+                // The significand includes the implicit leading bit and can carry into the exponent.
+                significand += (ulong)(exponent + bias - 1) << (precision - 1);
             }
+
+            return sign | significand;
+        }
+
+        private ulong RoundBinarySignificand(int retainedBits) {
+            var words = mantissa.Value;
+            ulong top = UIntUtil.Pack(words[^1], words[^2]);
+            int shift = UIntUtil.UInt64Bits - 1 - retainedBits;
+            ulong withGuard = top >> shift, truncated = withGuard >> 1;
+
+            if ((withGuard & 1) == 0) {
+                return truncated;
+            }
+            if ((truncated & 1) != 0 || (top & ((1UL << shift) - 1)) != 0) {
+                return truncated + 1;
+            }
+
+            for (int i = Length - 3; i >= 0; i--) {
+                if (words[i] != 0) {
+                    return truncated + 1;
+                }
+            }
+
+            return truncated;
         }
     }
 }

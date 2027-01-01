@@ -20,4 +20,4 @@ Detect whether any bits below the rounding position are nonzero. Test midpoints 
 
 ## Resolution status
 
-Open. Reproduced the incorrect upward-neighbor conversion on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Binary64 conversion checks the discarded mantissa words before treating a value as an exact midpoint for ties-to-even rounding. Verified by [Binary64RoundingBoundariesTest](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_cast.cs#L212) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Common/MultiPrecision_cast.cs#L157).

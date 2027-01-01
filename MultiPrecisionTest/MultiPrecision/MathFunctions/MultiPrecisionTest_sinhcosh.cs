@@ -24,8 +24,14 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(-1, MultiPrecision<Pow2.N8>.Tanh("-1e+1000"));
             Assert.AreEqual(1, MultiPrecision<Pow2.N8>.Tanh("1e+1000"));
 
-            Assert.AreEqual(-1, MultiPrecision<Pow2.N8>.Tanh("-45"));
-            Assert.AreEqual(1, MultiPrecision<Pow2.N8>.Tanh("45"));
+            Assert.AreEqual(-1, MultiPrecision<Pow2.N8>.Tanh("-90"));
+            Assert.AreEqual(1, MultiPrecision<Pow2.N8>.Tanh("90"));
+
+            Assert.IsTrue(-1 < MultiPrecision<Pow2.N8>.Tanh("-89"));
+            Assert.IsTrue(1 > MultiPrecision<Pow2.N8>.Tanh("89"));
+
+            Assert.IsTrue(-1 < MultiPrecision<Pow2.N8>.Tanh("-45"));
+            Assert.IsTrue(1 > MultiPrecision<Pow2.N8>.Tanh("45"));
 
             Assert.IsTrue(-1 < MultiPrecision<Pow2.N8>.Tanh("-44"));
             Assert.IsTrue(1 > MultiPrecision<Pow2.N8>.Tanh("44"));
@@ -128,6 +134,33 @@ namespace MultiPrecisionTest.Functions {
 
                 Console.Write("\n");
             }
+        }
+
+        [TestMethod]
+        public void TanhSaturationTest() {
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Tanh(MultiPrecision<Pow2.N4>.MinusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Tanh(MultiPrecision<Pow2.N4>.PlusZero)));
+
+            // exp(46) is small enough to evaluate the independent ratio in N8.
+            MultiPrecision<Pow2.N8> exponential = MultiPrecision<Pow2.N8>.Exp(46);
+            MultiPrecision<Pow2.N4> expected = ((exponential - 1) / (exponential + 1)).Convert<Pow2.N4>();
+
+            Assert.IsTrue(expected < MultiPrecision<Pow2.N4>.One);
+            Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Tanh(23));
+            Assert.AreEqual(-expected, MultiPrecision<Pow2.N4>.Tanh(-23));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.One, MultiPrecision<Pow2.N4>.Tanh(46));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.MinusOne, MultiPrecision<Pow2.N4>.Tanh(-46));
+
+            // Solve 1 - tanh(x) = 2^(-Bits-1) at higher precision to bracket the rounding cutoff.
+            int shift = MultiPrecision<Pow2.N4>.Bits + 2;
+            MultiPrecision<Pow2.N8> correction = MultiPrecision<Pow2.N8>.Log1p(-MultiPrecision<Pow2.N8>.Ldexp(1, -shift));
+            MultiPrecision<Pow2.N4> cutoff = ((shift * MultiPrecision<Pow2.N8>.Ln2 + correction) / 2).Convert<Pow2.N4>();
+            MultiPrecision<Pow2.N4> below = MultiPrecision<Pow2.N4>.BitDecrement(cutoff);
+            MultiPrecision<Pow2.N4> above = MultiPrecision<Pow2.N4>.BitIncrement(cutoff);
+            MultiPrecision<Pow2.N4> predecessor = MultiPrecision<Pow2.N4>.BitDecrement(MultiPrecision<Pow2.N4>.One);
+            Assert.AreEqual(predecessor, MultiPrecision<Pow2.N4>.Tanh(below));
+            Assert.AreEqual(-predecessor, MultiPrecision<Pow2.N4>.Tanh(-below));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.One, MultiPrecision<Pow2.N4>.Tanh(above));
         }
     }
 }

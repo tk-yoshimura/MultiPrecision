@@ -20,4 +20,4 @@ Return NaN for an infinite dividend. Add regression cases for both signs of the 
 
 ## Resolution status
 
-Open. Reproduced on `Pow2.N4`. Implementation and regression assertion are deferred.
+Resolved. Remainder rejects a nonfinite dividend before handling an infinite divisor. Verified by [RemSpecialValuesTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L635) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Arithmetics/MultiPrecision_arithmetics.cs#L53).

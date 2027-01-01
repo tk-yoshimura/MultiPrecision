@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MultiPrecision;
 using System;
+using System.Globalization;
 using System.Linq;
 
 namespace MultiPrecisionTest.Common {
@@ -222,6 +223,27 @@ namespace MultiPrecisionTest.Common {
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => {
                 Console.WriteLine(v.ToString("e" + MultiPrecision<Pow2.N8>.DecimalDigits + 1));
             });
+        }
+
+        [TestMethod]
+        public void ScientificCultureRoundTripTest() {
+            CultureInfo original = CultureInfo.CurrentCulture;
+            CultureInfo custom = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            custom.NumberFormat.NegativeSign = "~";
+            CultureInfo.CurrentCulture = custom;
+
+            try {
+                MultiPrecision<Pow2.N4> value = MultiPrecision<Pow2.N4>.Parse("1e-5");
+                Assert.AreEqual("1e-5", value.ToString());
+                Assert.AreEqual("1.00E-5", value.ToString("E2"));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.TryParse(value.ToString(), out MultiPrecision<Pow2.N4> parsed));
+                Assert.AreEqual(value, parsed);
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.TryParse(value.ToString("E2"), out MultiPrecision<Pow2.N4> formatted));
+                Assert.AreEqual(value, formatted);
+            }
+            finally {
+                CultureInfo.CurrentCulture = original;
+            }
         }
     }
 }

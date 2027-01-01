@@ -414,6 +414,9 @@ namespace MultiPrecisionTest.Functions {
             MultiPrecision<Pow2.N4> pi = MultiPrecision<Pow2.N4>.Pi;
 
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Atan2(plusZero, plusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Atan2(minusZero, plusZero)));
+            Assert.AreEqual(pi, MultiPrecision<Pow2.N4>.Atan2(plusZero, minusZero));
+            Assert.AreEqual(-pi, MultiPrecision<Pow2.N4>.Atan2(minusZero, minusZero));
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Atan2(plusZero, one)));
             Assert.AreEqual(pi, MultiPrecision<Pow2.N4>.Atan2(plusZero, -one));
             Assert.AreEqual(-pi, MultiPrecision<Pow2.N4>.Atan2(minusZero, -one));
@@ -480,6 +483,15 @@ namespace MultiPrecisionTest.Functions {
 
                 Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(y));
             }
+        }
+
+        [TestMethod]
+        public void AcosNearestToOneTest() {
+            // At 1 - 2^-128 the first correction to sqrt(2*d) is less than one output ulp.
+            MultiPrecision<Pow2.N4> acosExpected = MultiPrecision<Pow2.N8>.Sqrt(MultiPrecision<Pow2.N8>.Ldexp(MultiPrecision<Pow2.N8>.One, 1 - MultiPrecision<Pow2.N4>.Bits)).Convert<Pow2.N4>();
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(acosExpected, MultiPrecision<Pow2.N4>.Acos(MultiPrecision<Pow2.N4>.BitDecrement(MultiPrecision<Pow2.N4>.One)), 1));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Acos(MultiPrecision<Pow2.N4>.One)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Acos(MultiPrecision<Pow2.N4>.BitIncrement(MultiPrecision<Pow2.N4>.One))));
         }
     }
 }

@@ -20,4 +20,4 @@ Return zero with the same sign as the input infinity. Check the sign for both in
 
 ## Resolution status
 
-Open. Both entry points were reproduced on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. The reciprocal of either infinity is zero with the input sign. Verified by [RcpSpecialValuesTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_rcp.cs#L47) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_rcp.cs#L5).

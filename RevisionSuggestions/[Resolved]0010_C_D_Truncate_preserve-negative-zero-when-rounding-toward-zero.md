@@ -18,4 +18,4 @@ Preserve the input sign when returning zero from Truncate. Verify negative zero,
 
 ## Resolution status
 
-Open. Reproduced the affected rounding operations on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Truncation preserves the sign when the result has magnitude zero. Verified by [TruncateIntegralValuesAtMantissaWidthTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_truncate.cs#L221) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_truncate.cs#L5).

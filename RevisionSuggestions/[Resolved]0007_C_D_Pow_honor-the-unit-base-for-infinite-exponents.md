@@ -20,4 +20,4 @@ Return one for a unit base with either infinite exponent. Add regression cases f
 
 ## Resolution status
 
-Open. Reproduced both signs of infinity on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. A unit base raised to either infinite exponent returns one. Verified by [PowRealExponentSpecialValuesTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L77) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_pow.cs#L5).

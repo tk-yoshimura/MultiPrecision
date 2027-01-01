@@ -20,4 +20,4 @@ When a root lands on an output midpoint at working precision, compare the square
 
 ## Resolution status
 
-Open. Reproduced the one-unit rounding difference on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. When the working result is an output midpoint, Sqrt compares the midpoint squared with the input using fixed-width integer products. Verified by [SqrtMidpointTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_sqrt.cs#L141) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_sqrt.cs#L38).

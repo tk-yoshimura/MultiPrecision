@@ -20,4 +20,4 @@ Apply the product sign in the zero path. Cover positive and negative zeros with 
 
 ## Resolution status
 
-Open. Reproduced both signs on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Scalar multiplication combines both operand signs when the floating-point operand is zero. Verified by [MulLongTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L708) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Arithmetics/MultiPrecision_arithmetics.cs#L274).

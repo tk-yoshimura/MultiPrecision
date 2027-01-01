@@ -20,4 +20,4 @@ Use the typed null ordering for the object overload. Cover null, a compatible op
 
 ## Resolution status
 
-Open. Reproduced the exception for object null on `Pow2.N4`. Implementation and regression assertion are deferred.
+Resolved. Object-based comparison delegates null handling to the typed overload. Verified by [CompareToOverloadsTest](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_cmp.cs#L210) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Common/MultiPrecision_inumber.cs#L194).

@@ -52,6 +52,8 @@ namespace MultiPrecisionTest.Functions {
             MultiPrecision<Pow2.N4> reciprocal = MultiPrecision<Pow2.N4>.Rcp(MultiPrecision<Pow2.N4>.PositiveInfinity);
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsZero(reciprocal));
             Assert.AreEqual(Sign.Plus, reciprocal.Sign);
+            MultiPrecision<Pow2.N4> negativeReciprocal = MultiPrecision<Pow2.N4>.Rcp(MultiPrecision<Pow2.N4>.NegativeInfinity);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(negativeReciprocal));
         }
 
         [TestMethod]

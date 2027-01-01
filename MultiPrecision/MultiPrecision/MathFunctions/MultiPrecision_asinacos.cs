@@ -73,12 +73,19 @@ namespace MultiPrecision {
         }
 
         public static MultiPrecision<N> Acos(MultiPrecision<N> x) {
+            if (x >= Point5) {
+                MultiPrecision<Plus1<N>> half_offset = (MultiPrecision<Plus1<N>>.One - x.Convert<Plus1<N>>()) / 2;
+                MultiPrecision<Plus1<N>> angle = 2 * MultiPrecision<Plus1<N>>.Asin(MultiPrecision<Plus1<N>>.Sqrt(half_offset));
+
+                return angle.Convert<N>();
+            }
+
             return Pi / 2 - Asin(x);
         }
 
         public static MultiPrecision<N> Atan2(MultiPrecision<N> y, MultiPrecision<N> x) {
             if (IsZero(x) && IsZero(y)) {
-                return Zero;
+                return x.Sign == Sign.Plus ? y : CopySign(Pi, y);
             }
             if (!IsFinite(x) || !IsFinite(y)) {
                 return NaN;

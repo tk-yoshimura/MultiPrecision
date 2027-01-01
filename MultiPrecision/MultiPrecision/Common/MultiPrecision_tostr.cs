@@ -28,7 +28,7 @@ namespace MultiPrecision {
                 }
 
                 if (exponent_dec != 0) {
-                    return $"{(sign == Sign.Plus ? "" : "-")}{num}e{exponent_dec}";
+                    return $"{(sign == Sign.Plus ? "" : "-")}{num}e{exponent_dec.ToString(CultureInfo.InvariantCulture)}";
                 }
                 else {
                     return $"{(sign == Sign.Plus ? "" : "-")}{num}";
@@ -83,7 +83,7 @@ namespace MultiPrecision {
             string num = n.ToString();
             num = num.Insert(1, ".");
 
-            return $"{(sign == Sign.Plus ? "" : "-")}{num}{format[0]}{exponent_dec}";
+            return $"{(sign == Sign.Plus ? "" : "-")}{num}{format[0]}{exponent_dec.ToString(CultureInfo.InvariantCulture)}";
         }
 
         public string ToString(string format) {

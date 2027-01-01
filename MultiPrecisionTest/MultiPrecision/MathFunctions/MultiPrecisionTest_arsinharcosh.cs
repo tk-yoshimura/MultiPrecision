@@ -195,5 +195,12 @@ namespace MultiPrecisionTest.Functions {
                 Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(y));
             }
         }
+
+        [TestMethod]
+        public void AcoshNearestToOneTest() {
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -63), MultiPrecision<Pow2.N4>.Acosh(MultiPrecision<Pow2.N4>.BitIncrement(MultiPrecision<Pow2.N4>.One)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Acosh(MultiPrecision<Pow2.N4>.One)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Acosh(MultiPrecision<Pow2.N4>.BitDecrement(MultiPrecision<Pow2.N4>.One))));
+        }
     }
 }

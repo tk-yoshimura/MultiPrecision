@@ -20,4 +20,4 @@ Use a half-angle identity based on `1 - x` near positive one. Compare the endpoi
 
 ## Resolution status
 
-Open. Quantified the endpoint accuracy loss on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Near one, Acos uses twice the arcsine of the square root of half the offset from one. Verified by [AcosNearestToOneTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_asinacos.cs#L489) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_asinacos.cs#L75).

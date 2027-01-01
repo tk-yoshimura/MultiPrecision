@@ -20,4 +20,4 @@ Return false for exactly one null operand, preserve equality for two null refere
 
 ## Resolution status
 
-Open. Reproduced the three null comparisons on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Numeric equality checks for null before inspecting NaN and shares that rule across the typed and comparer overloads. Verified by [EqualityComparerOverloadsTest](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_cmp.cs#L229) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Common/MultiPrecision_inumber.cs#L187).

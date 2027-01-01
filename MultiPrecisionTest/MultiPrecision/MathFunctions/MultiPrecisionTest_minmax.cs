@@ -16,6 +16,17 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void MinMaxSignedZerosTest() {
+            MultiPrecision<Pow2.N8> plusZero = MultiPrecision<Pow2.N8>.PlusZero;
+            MultiPrecision<Pow2.N8> minusZero = MultiPrecision<Pow2.N8>.MinusZero;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsMinusZero(MultiPrecision<Pow2.N8>.Min(minusZero, plusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsMinusZero(MultiPrecision<Pow2.N8>.Min(plusZero, minusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsPlusZero(MultiPrecision<Pow2.N8>.Max(minusZero, plusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsPlusZero(MultiPrecision<Pow2.N8>.Max(plusZero, minusZero)));
+        }
+
+        [TestMethod]
         public void ClampBoundsTest() {
             MultiPrecision<Pow2.N8> lower = -2, upper = 3, between = 1;
 

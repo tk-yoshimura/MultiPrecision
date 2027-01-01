@@ -114,6 +114,13 @@ namespace MultiPrecision {
                 return 1;
             }
 
+            if (IsNaN(this)) {
+                return IsNaN(other) ? 0 : -1;
+            }
+            if (IsNaN(other)) {
+                return 1;
+            }
+
             if (this < other) {
                 return -1;
             }

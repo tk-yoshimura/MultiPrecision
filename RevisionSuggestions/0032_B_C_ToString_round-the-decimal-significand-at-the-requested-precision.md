@@ -20,4 +20,4 @@ Round to the requested decimal precision using the original input's relation to 
 
 ## Resolution status
 
-Open. Reproduced the incorrect final digit on `Pow2.N4`. Implementation and regression assertions are deferred.
+Open. Reproduced the incorrect final digit on `Pow2.N4`. The exact midpoint comparison using `BigInteger` is deferred under the current restriction. Across the supported exponent range, the exact powers of five used in that comparison can exceed the existing fixed-width workspace.

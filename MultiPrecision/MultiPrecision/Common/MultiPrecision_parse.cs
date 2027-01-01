@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -13,8 +14,15 @@ namespace MultiPrecision {
         }
 
         public static MultiPrecision<N> Parse(string s) {
-            if (string.IsNullOrEmpty(s) || !parse_regex.IsMatch(s)) {
+            ArgumentNullException.ThrowIfNull(s);
+
+            if (!parse_regex.IsMatch(s)) {
                 return FromIrregularString(s);
+            }
+
+            // The regex accepts a final LF before its end anchor.
+            if (s[^1] == '\n') {
+                s = s[..^1];
             }
 
             Sign sign = Sign.Plus;
@@ -65,12 +73,24 @@ namespace MultiPrecision {
                 throw new FormatException(nameof(s));
             }
 
-            exponent_dec = checked(exponent_dec + point_symbol_index - leading_zeros);
+            Int128 effective_exponent = (Int128)exponent_dec + point_symbol_index - leading_zeros;
 
-            return FromStringCore(sign, exponent_dec, mantissa_dec, digits);
+            if (mantissa_dec.IsZero || effective_exponent < -(Int128)ExponentMax) {
+                return sign == Sign.Plus ? Zero : MinusZero;
+            }
+            if (effective_exponent > ExponentMax) {
+                return sign == Sign.Plus ? PositiveInfinity : NegativeInfinity;
+            }
+
+            return FromStringCore(sign, (long)effective_exponent, mantissa_dec, digits);
         }
 
-        public static bool TryParse(string s, out MultiPrecision<N> result) {
+        public static bool TryParse([AllowNull] string s, out MultiPrecision<N> result) {
+            if (s is null) {
+                result = Zero;
+                return false;
+            }
+
             try {
                 result = (MultiPrecision<N>)s;
                 return true;

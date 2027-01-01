@@ -84,6 +84,11 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(MultiPrecision<Pow2.N8>.One, MultiPrecision<Pow2.N8>.Pow(two, zero));
             Assert.AreEqual(zero, MultiPrecision<Pow2.N8>.Pow(zero, two));
             Assert.AreEqual(MultiPrecision<Pow2.N8>.PositiveInfinity, MultiPrecision<Pow2.N8>.Pow(zero, minusTwo));
+
+            MultiPrecision<Pow2.N8> one = MultiPrecision<Pow2.N8>.One;
+            Assert.AreEqual(one, MultiPrecision<Pow2.N8>.Pow(one, MultiPrecision<Pow2.N8>.PositiveInfinity));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N8>.Pow(one, MultiPrecision<Pow2.N8>.NegativeInfinity));
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(MultiPrecision<Pow2.N8>.Pow(one, nan)));
         }
 
         [TestMethod]

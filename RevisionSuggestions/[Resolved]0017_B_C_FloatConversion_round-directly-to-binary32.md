@@ -20,4 +20,4 @@ Round the original MultiPrecision value directly to binary32. Verify both signs 
 
 ## Resolution status
 
-Open. Reproduced on `Pow2.N4` with a value immediately above the midpoint. Implementation and regression assertions are deferred.
+Resolved. Binary32 conversion rounds directly from MultiPrecision to IEEE 754 single precision. Verified by [Binary32RoundingBoundariesTest](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_cast.cs#L238) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Common/MultiPrecision_cast.cs#L11).

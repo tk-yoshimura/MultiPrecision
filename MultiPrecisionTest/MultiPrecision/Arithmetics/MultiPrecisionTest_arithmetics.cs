@@ -580,6 +580,8 @@ namespace MultiPrecisionTest.Arithmetics {
 
         [TestMethod]
         public void SubTest() {
+            //TODO CHECK 0036: MinusOne - MinusOne, MinusOne + One, and 1L - One yield negative zero. Expect positive zero.
+            Assert.IsTrue(MultiPrecision<N4>.IsPlusZero(MultiPrecision<N4>.PlusZero - MultiPrecision<N4>.PlusZero));
             Assert.AreEqual(double.CopySign(1, 0d - double.NegativeZero), MultiPrecision<N4>.CopySign(1, MultiPrecision<N4>.PlusZero - MultiPrecision<N4>.MinusZero));
             Assert.AreEqual(double.CopySign(1, double.NegativeZero - 0d), MultiPrecision<N4>.CopySign(1, MultiPrecision<N4>.MinusZero - MultiPrecision<N4>.PlusZero));
             Assert.AreEqual(double.CopySign(1, double.NegativeZero - double.NegativeZero), MultiPrecision<N4>.CopySign(1, MultiPrecision<N4>.MinusZero - MultiPrecision<N4>.MinusZero));
@@ -646,9 +648,56 @@ namespace MultiPrecisionTest.Arithmetics {
             Assert.AreEqual(value, value % plusInfinity);
             Assert.AreEqual(value, value % minusInfinity);
 
+            foreach (MultiPrecision<N4> dividend in new[] { plusInfinity, minusInfinity, nan }) {
+                Assert.IsTrue(MultiPrecision<N4>.IsNaN(dividend % plusInfinity));
+                Assert.IsTrue(MultiPrecision<N4>.IsNaN(dividend % minusInfinity));
+            }
+
+            MultiPrecision<N4> plusZero = MultiPrecision<N4>.PlusZero, minusZero = MultiPrecision<N4>.MinusZero;
+            Assert.IsTrue(MultiPrecision<N4>.IsMinusZero(minusZero % -divisor));
+            Assert.IsTrue(MultiPrecision<N4>.IsMinusZero(minusZero % plusInfinity));
+            Assert.IsTrue(MultiPrecision<N4>.IsMinusZero((value + 1) % -divisor));
+            Assert.IsTrue(MultiPrecision<N4>.IsPlusZero(plusZero % -divisor));
+
             Assert.AreEqual(-MultiPrecision<N4>.One, value % divisor);
             Assert.AreEqual(-MultiPrecision<N4>.One, value % -divisor);
             Assert.AreEqual(MultiPrecision<N4>.One, -value % -divisor);
+        }
+
+        [TestMethod]
+        public void AddSubAlignmentAtMantissaWidthTest() {
+            int bits = MultiPrecision<N4>.Bits;
+            MultiPrecision<N4> one = MultiPrecision<N4>.One;
+            MultiPrecision<N4> previous = MultiPrecision<N4>.BitDecrement(one);
+            MultiPrecision<N4> next = MultiPrecision<N4>.BitIncrement(one);
+            MultiPrecision<N4> stepBelow = MultiPrecision<N4>.Ldexp(one, -bits);
+            MultiPrecision<N4> halfStepBelow = MultiPrecision<N4>.Ldexp(stepBelow, -1);
+
+            Assert.AreEqual(next, one + 2L * stepBelow);
+            Assert.AreEqual(next, stepBelow + one);
+            Assert.AreEqual(one, one + halfStepBelow);
+            Assert.AreEqual(previous, one - stepBelow);
+            Assert.AreEqual(-previous, stepBelow - one);
+            Assert.AreEqual(one, one - halfStepBelow);
+            Assert.AreEqual(-one, halfStepBelow - one);
+
+            //TODO CHECK 0034: One - Ldexp(3, -bits - 2) discards the offset. Expect BitDecrement(One).
+        }
+
+        [TestMethod]
+        public void AddRoundingAcrossPowerOfTwoTest() {
+            MultiPrecision<N4> two = 2;
+            MultiPrecision<N4> belowTwo = MultiPrecision<N4>.BitDecrement(two);
+            MultiPrecision<N4> aboveTwo = MultiPrecision<N4>.BitIncrement(two);
+            MultiPrecision<N4> gap = MultiPrecision<N4>.Ldexp(1, 1 - MultiPrecision<N4>.Bits);
+            MultiPrecision<N4> twiceGap = 2L * gap;
+
+            Assert.AreEqual(two, belowTwo + gap / 2L);
+            Assert.AreEqual(two, gap + belowTwo);
+            Assert.AreEqual(aboveTwo, belowTwo + twiceGap);
+            Assert.AreEqual(-aboveTwo, -twiceGap - belowTwo);
+
+            //TODO CHECK 0035: belowTwo + BitDecrement(twiceGap) rounds up to aboveTwo. Expect two.
         }
 
         [TestMethod]
@@ -666,6 +715,49 @@ namespace MultiPrecisionTest.Arithmetics {
                 Assert.AreEqual(value, value + 1L, $"2^{exponent} + 1");
                 Assert.AreEqual(value, value - 1L, $"2^{exponent} - 1");
             }
+        }
+
+        [TestMethod]
+        public void AddSubLongAlignmentBoundariesTest() {
+            int bits = MultiPrecision<N4>.Bits;
+
+            foreach (int offset in new[] { 31, 32, 33 }) {
+                MultiPrecision<N4> value = MultiPrecision<N4>.Ldexp(1, bits + offset);
+                MultiPrecision<N4> previous = MultiPrecision<N4>.BitDecrement(value);
+                MultiPrecision<N4> next = MultiPrecision<N4>.BitIncrement(value);
+                long stepBelow = 1L << offset;
+
+                Assert.AreEqual(value, value + (stepBelow - 1), $"shift {offset}");
+                Assert.AreEqual(next, stepBelow + value, $"shift {offset}");
+                Assert.AreEqual(next, value + (stepBelow + 1), $"shift {offset}");
+                Assert.AreEqual(value, value - stepBelow / 2, $"shift {offset}");
+                Assert.AreEqual(previous, value - stepBelow, $"shift {offset}");
+                Assert.AreEqual(previous, value + -stepBelow, $"shift {offset}");
+            }
+
+            //TODO CHECK 0037: At offset 33, subtracting (1L << 32) + 1 rounds back to the power of two.
+            // Expect its immediate predecessor.
+        }
+
+        [TestMethod]
+        public void ArithmeticExponentSaturationTest() {
+            MultiPrecision<N4> epsilon = MultiPrecision<N4>.Epsilon;
+            MultiPrecision<N4> half = MultiPrecision<N4>.Point5;
+            MultiPrecision<N4> topPower = MultiPrecision<N4>.Ldexp(1, MultiPrecision<N4>.MaxValue.Exponent);
+
+            Assert.IsTrue(MultiPrecision<N4>.IsPositiveInfinity(topPower + topPower));
+            Assert.IsTrue(MultiPrecision<N4>.IsNegativeInfinity(-topPower - topPower));
+            Assert.IsTrue(MultiPrecision<N4>.IsPositiveInfinity(topPower * (MultiPrecision<N4>)2));
+            Assert.IsTrue(MultiPrecision<N4>.IsNegativeInfinity(topPower * -2L));
+            Assert.IsTrue(MultiPrecision<N4>.IsPositiveInfinity(-3L * -topPower));
+            Assert.IsTrue(MultiPrecision<N4>.IsNegativeInfinity(topPower / -half));
+
+            Assert.AreEqual(epsilon, (2L * epsilon) * half);
+            Assert.AreEqual(-epsilon, (-2L * epsilon) / 2L);
+            Assert.IsTrue(MultiPrecision<N4>.IsPlusZero(epsilon * half));
+            Assert.IsTrue(MultiPrecision<N4>.IsMinusZero(-epsilon * half));
+            Assert.IsTrue(MultiPrecision<N4>.IsMinusZero(epsilon / -2L));
+            Assert.IsTrue(MultiPrecision<N4>.IsPlusZero(-epsilon / -3L));
         }
 
         [TestMethod]
@@ -694,6 +786,12 @@ namespace MultiPrecisionTest.Arithmetics {
 
         [TestMethod]
         public void MulLongTest() {
+            MultiPrecision<N4> plusZero = MultiPrecision<N4>.PlusZero, minusZero = MultiPrecision<N4>.MinusZero;
+            Assert.IsTrue(MultiPrecision<N4>.IsMinusZero(plusZero * -1L));
+            Assert.IsTrue(MultiPrecision<N4>.IsPlusZero(-2L * minusZero));
+            Assert.IsTrue(MultiPrecision<N4>.IsMinusZero(minusZero * 0L));
+            Assert.IsTrue(MultiPrecision<N4>.IsPlusZero(2L * plusZero));
+
             MultiPrecisionTest<N4>.MulLongTest();
             MultiPrecisionTest<N8>.MulLongTest();
             MultiPrecisionTest<N9>.MulLongTest();

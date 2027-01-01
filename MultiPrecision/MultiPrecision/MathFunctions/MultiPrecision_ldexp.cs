@@ -11,11 +11,17 @@
         }
 
         public static MultiPrecision<N> Ldexp(MultiPrecision<N> x, long y) {
-            if (!IsFinite(x)) {
+            if (!IsFinite(x) || IsZero(x)) {
                 return x;
             }
+            if (y <= (long)ExponentMin - x.exponent) {
+                return CopySign(Zero, x);
+            }
+            if (y >= (long)ExponentMax - x.exponent) {
+                return CopySign(PositiveInfinity, x);
+            }
 
-            return new MultiPrecision<N>(x.Sign, checked(x.Exponent + y), x.mantissa, round: false);
+            return new MultiPrecision<N>(x.Sign, (uint)(x.exponent + y), x.mantissa);
         }
     }
 }

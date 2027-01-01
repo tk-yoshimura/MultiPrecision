@@ -22,4 +22,4 @@ Return the input for either signed zero. Add the negative-zero case alongside th
 
 ## Resolution status
 
-Open. Reproduced on `Pow2.N4`. Implementation and regression assertion are deferred.
+Resolved. Expm1 returns signed zero inputs directly. Verified by [Expm1TinyAndInfiniteInputsTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_exp.cs#L43) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_exp.cs#L11).

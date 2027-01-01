@@ -20,4 +20,4 @@ Select negative zero for a mixed-sign zero tie in Min and positive zero for the 
 
 ## Resolution status
 
-Open. Reproduced both argument orders on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. For mixed signed zeros, Min selects negative zero and Max selects positive zero in either argument order. Verified by [MinMaxSignedZerosTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_minmax.cs#L19) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_minmax.cs#L5).

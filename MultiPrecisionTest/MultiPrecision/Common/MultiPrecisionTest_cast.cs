@@ -207,5 +207,54 @@ namespace MultiPrecisionTest.Common {
 
             Assert.AreEqual(mp1, mp2);
         }
+
+        [TestMethod]
+        public void Binary64RoundingBoundariesTest() {
+            MultiPrecision<Pow2.N4> midpoint = MultiPrecision<Pow2.N4>.One + MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -53);
+            double next = double.BitIncrement(1d);
+            Assert.AreEqual(1d, MultiPrecision<Pow2.N4>.BitDecrement(midpoint).ToDouble());
+            Assert.AreEqual(1d, midpoint.ToDouble());
+            Assert.AreEqual(next, MultiPrecision<Pow2.N4>.BitIncrement(midpoint).ToDouble());
+            Assert.AreEqual(-next, (-MultiPrecision<Pow2.N4>.BitIncrement(midpoint)).ToDouble());
+            Assert.AreEqual(double.BitIncrement(next), (midpoint + MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -52)).ToDouble());
+
+            Assert.AreEqual(Math.ScaleB(1d, -1012), MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -1012).ToDouble());
+            Assert.AreEqual(Math.ScaleB(1d, -1022), MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -1022).ToDouble());
+            Assert.AreEqual(double.Epsilon, MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -1074).ToDouble());
+            MultiPrecision<Pow2.N4> underflow = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -1075);
+            Assert.AreEqual(0UL, BitConverter.DoubleToUInt64Bits(MultiPrecision<Pow2.N4>.BitDecrement(underflow).ToDouble()));
+            Assert.AreEqual(0x8000000000000000UL, BitConverter.DoubleToUInt64Bits((-underflow).ToDouble()));
+            Assert.AreEqual(double.Epsilon, MultiPrecision<Pow2.N4>.BitIncrement(underflow).ToDouble());
+
+            MultiPrecision<Pow2.N4> normalBoundary = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -1022) - underflow;
+            Assert.AreEqual(Math.ScaleB(1d, -1022), normalBoundary.ToDouble());
+            Assert.AreEqual(double.BitDecrement(Math.ScaleB(1d, -1022)), MultiPrecision<Pow2.N4>.BitDecrement(normalBoundary).ToDouble());
+            MultiPrecision<Pow2.N4> overflow = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, 1024) - MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, 970);
+            Assert.AreEqual(double.PositiveInfinity, overflow.ToDouble());
+            Assert.AreEqual(double.MaxValue, MultiPrecision<Pow2.N4>.BitDecrement(overflow).ToDouble());
+        }
+
+        [TestMethod]
+        public void Binary32RoundingBoundariesTest() {
+            MultiPrecision<Pow2.N4> midpoint = MultiPrecision<Pow2.N4>.One + MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -24);
+            float next = float.BitIncrement(1f);
+            Assert.AreEqual(1f, (float)MultiPrecision<Pow2.N4>.BitDecrement(midpoint));
+            Assert.AreEqual(1f, (float)midpoint);
+            Assert.AreEqual(next, (float)MultiPrecision<Pow2.N4>.BitIncrement(midpoint));
+            Assert.AreEqual(-next, (float)(-MultiPrecision<Pow2.N4>.BitIncrement(midpoint)));
+            Assert.AreEqual(float.BitIncrement(next), (float)(midpoint + MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -23)));
+
+            Assert.AreEqual(float.Epsilon, (float)MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -149));
+            MultiPrecision<Pow2.N4> underflow = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -150);
+            Assert.AreEqual(0x80000000u, BitConverter.SingleToUInt32Bits((float)(-underflow)));
+            Assert.AreEqual(float.Epsilon, (float)MultiPrecision<Pow2.N4>.BitIncrement(underflow));
+
+            MultiPrecision<Pow2.N4> normalBoundary = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, -126) - underflow;
+            Assert.AreEqual(float.ScaleB(1f, -126), (float)normalBoundary);
+            Assert.AreEqual(float.BitDecrement(float.ScaleB(1f, -126)), (float)MultiPrecision<Pow2.N4>.BitDecrement(normalBoundary));
+            MultiPrecision<Pow2.N4> overflow = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, 128) - MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, 103);
+            Assert.AreEqual(float.PositiveInfinity, (float)overflow);
+            Assert.AreEqual(float.MaxValue, (float)MultiPrecision<Pow2.N4>.BitDecrement(overflow));
+        }
     }
 }

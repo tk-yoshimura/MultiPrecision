@@ -48,6 +48,7 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(tiny, MultiPrecision<Pow2.N4>.Expm1(tiny));
             Assert.AreEqual(-tiny, MultiPrecision<Pow2.N4>.Expm1(-tiny));
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Expm1(MultiPrecision<Pow2.N4>.PlusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Expm1(MultiPrecision<Pow2.N4>.MinusZero)));
             Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Expm1(plusInfinity));
             Assert.AreEqual(MultiPrecision<Pow2.N4>.MinusOne, MultiPrecision<Pow2.N4>.Expm1(minusInfinity));
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Expm1(MultiPrecision<Pow2.N4>.NaN)));

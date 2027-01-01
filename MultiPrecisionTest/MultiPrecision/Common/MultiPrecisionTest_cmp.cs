@@ -213,10 +213,16 @@ namespace MultiPrecisionTest.Common {
             IComparable comparable = one;
 
             Assert.IsGreaterThan(0, one.CompareTo(absent));
+            Assert.IsGreaterThan(0, comparable.CompareTo(null));
             Assert.AreEqual(0, comparable.CompareTo(one.Copy()));
             Assert.IsGreaterThan(0, comparable.CompareTo(MultiPrecision<Pow2.N8>.NegativeInfinity));
             Assert.IsLessThan(0, comparable.CompareTo(MultiPrecision<Pow2.N8>.PositiveInfinity));
             Assert.ThrowsExactly<ArgumentException>(() => comparable.CompareTo(1));
+
+            MultiPrecision<Pow2.N8> nan = MultiPrecision<Pow2.N8>.NaN;
+            Assert.IsLessThan(0, nan.CompareTo(MultiPrecision<Pow2.N8>.NegativeInfinity));
+            Assert.IsGreaterThan(0, MultiPrecision<Pow2.N8>.PositiveInfinity.CompareTo(nan));
+            Assert.AreEqual(0, nan.CompareTo(-nan));
         }
 
         [TestMethod]
@@ -229,11 +235,31 @@ namespace MultiPrecisionTest.Common {
             Assert.IsFalse(comparer.Equals(one, two));
             Assert.IsTrue(comparer.Equals(nan, nan.Copy()));
             Assert.IsFalse(comparer.Equals(nan, one));
+            Assert.IsTrue(comparer.Equals(null, null));
+            Assert.IsFalse(comparer.Equals(null, one));
+            Assert.IsFalse(comparer.Equals(nan, null));
 
             Assert.IsTrue(one.Equals((object)one.Copy()));
             Assert.IsFalse(one.Equals((object)1));
             Assert.IsTrue(nan.Equals((object)nan.Copy()));
             Assert.IsFalse(nan.Equals(one));
+            Assert.IsFalse(nan.Equals((MultiPrecision<Pow2.N8>)null));
+        }
+
+        [TestMethod]
+        public void EqualValuesHashCodeTest() {
+            MultiPrecision<Pow2.N8> plusZero = MultiPrecision<Pow2.N8>.PlusZero;
+            MultiPrecision<Pow2.N8> minusZero = MultiPrecision<Pow2.N8>.MinusZero;
+            MultiPrecision<Pow2.N8> nan = MultiPrecision<Pow2.N8>.NaN;
+
+            Assert.IsTrue(plusZero.Equals(minusZero));
+            Assert.IsTrue(nan.Equals(-nan));
+            Assert.AreEqual(plusZero.GetHashCode(), minusZero.GetHashCode());
+            Assert.AreEqual(nan.GetHashCode(), (-nan).GetHashCode());
+
+            HashSet<MultiPrecision<Pow2.N8>> set = [plusZero, nan];
+            Assert.IsFalse(set.Add(minusZero));
+            Assert.IsFalse(set.Add(-nan));
         }
 
         [TestMethod]

@@ -22,4 +22,4 @@ Return the input from Truncate when the finite value has no fractional bits. Ver
 
 ## Resolution status
 
-Open. Reproduced all affected entry points on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Truncation returns finite values with no fractional bits directly. Integer parity reads the units bit of the represented value. Regressions also cover callers that saturate for huge exponents. Verified by [TruncateIntegralValuesAtMantissaWidthTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_truncate.cs#L221) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_truncate.cs#L5).

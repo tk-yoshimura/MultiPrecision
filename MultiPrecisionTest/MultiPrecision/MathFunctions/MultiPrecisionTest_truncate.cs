@@ -216,5 +216,39 @@ namespace MultiPrecisionTest.Functions {
                 Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(y));
             }
         }
+
+        [TestMethod]
+        public void TruncateIntegralValuesAtMantissaWidthTest() {
+            MultiPrecision<Pow2.N4> large = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, MultiPrecision<Pow2.N4>.Bits), odd = MultiPrecision<Pow2.N4>.BitDecrement(large);
+
+            foreach (MultiPrecision<Pow2.N4> value in new[] { large, -large, odd, -odd }) {
+                Assert.AreEqual(value, MultiPrecision<Pow2.N4>.Truncate(value));
+                Assert.AreEqual(value, MultiPrecision<Pow2.N4>.Floor(value));
+                Assert.AreEqual(value, MultiPrecision<Pow2.N4>.Ceiling(value));
+                Assert.AreEqual(value, MultiPrecision<Pow2.N4>.Round(value));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsInteger(value));
+                Assert.AreEqual(MultiPrecision<Pow2.N4>.Abs(value) == large, MultiPrecision<Pow2.N4>.IsEvenInteger(value));
+                Assert.AreEqual(MultiPrecision<Pow2.N4>.Abs(value) == odd, MultiPrecision<Pow2.N4>.IsOddInteger(value));
+            }
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsEvenInteger(MultiPrecision<Pow2.N4>.MinusZero));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.IsOddInteger(MultiPrecision<Pow2.N4>.Point5));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.IsInteger(MultiPrecision<Pow2.N4>.PositiveInfinity));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Truncate(-0.25)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Truncate(MultiPrecision<Pow2.N4>.MinusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Ceiling(-0.25)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Round(-0.25)));
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Pow2(large)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow2(-large)));
+
+            MultiPrecision<Pow2.N4> huge = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, MultiPrecision<Pow2.N8>.Bits);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Exp(huge)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Exp(-huge)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Expm1(huge)));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.MinusOne, MultiPrecision<Pow2.N4>.Expm1(-huge));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Pow10(huge)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow10(-huge)));
+        }
     }
 }

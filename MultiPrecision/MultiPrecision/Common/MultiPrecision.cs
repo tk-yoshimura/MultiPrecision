@@ -129,6 +129,13 @@ namespace MultiPrecision {
         }
 
         public override int GetHashCode() {
+            if (IsZero(this)) {
+                return 0;
+            }
+            if (IsNaN(this)) {
+                return ExponentMax.GetHashCode();
+            }
+
             return Sign.GetHashCode() ^ exponent.GetHashCode() ^ mantissa.GetHashCode();
         }
 

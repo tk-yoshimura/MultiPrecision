@@ -20,4 +20,4 @@ Scale the significand while accounting for its own exponent and round at the bin
 
 ## Resolution status
 
-Open. Reproduced the premature zeros on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Binary64 conversion rounds directly to the destination exponent range, including the transition between normal and subnormal numbers. Verified by [Binary64RoundingBoundariesTest](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_cast.cs#L212) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Common/MultiPrecision_cast.cs#L130).

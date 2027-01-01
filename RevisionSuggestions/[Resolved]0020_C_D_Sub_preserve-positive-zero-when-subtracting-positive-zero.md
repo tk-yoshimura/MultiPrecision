@@ -20,4 +20,4 @@ Apply the subtraction sign rules when both operands are zero. Verify all four ze
 
 ## Resolution status
 
-Open. Reproduced on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Subtracting positive zero from positive zero yields positive zero. Verified by [SubTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L582) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Arithmetics/MultiPrecision_arithmetics.cs#L122).

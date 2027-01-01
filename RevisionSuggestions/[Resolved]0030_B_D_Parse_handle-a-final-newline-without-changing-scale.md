@@ -20,4 +20,4 @@ Apply an explicit final-newline policy consistently, either consuming it as whit
 
 ## Resolution status
 
-Open. Reproduced the scale change on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. The accepted final LF is removed before counting digits or locating the decimal point. Verified by [ParseInputBoundariesTest](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_parse.cs#L800) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/Common/MultiPrecision_parse.cs#L23).

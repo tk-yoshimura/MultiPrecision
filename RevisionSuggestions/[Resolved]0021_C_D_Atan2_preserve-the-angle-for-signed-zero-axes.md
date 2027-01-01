@@ -20,4 +20,4 @@ Use the sign of the horizontal coordinate to choose an angle of zero or pi, and 
 
 ## Resolution status
 
-Open. Reproduced on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. When both inputs are zero, Atan2 uses the sign of x to select zero or π and the sign of y for the output sign. Verified by [Atan2AxisValuesTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_asinacos.cs#L410) in the focused run. The full MultiPrecisionTest run was stopped before completion. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_asinacos.cs#L86).

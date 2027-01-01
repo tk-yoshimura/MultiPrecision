@@ -795,5 +795,31 @@ namespace MultiPrecisionTest.Common {
             Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNegativeInfinity(ninf2));
             Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNegativeInfinity(ninf3));
         }
+
+        [TestMethod]
+        public void ParseInputBoundariesTest() {
+            Assert.ThrowsExactly<ArgumentNullException>(() => MultiPrecision<Pow2.N4>.Parse((string)null));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.TryParse((string)null, out MultiPrecision<Pow2.N4> failed));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(failed));
+
+            foreach (string input in new[] { "12e9223372036854775807", "1e9223372036854775807" }) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Parse(input)));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.TryParse("-" + input, out MultiPrecision<Pow2.N4> parsed));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(parsed));
+            }
+            foreach (string input in new[] { "1e-9223372036854775808", "0.1e-9223372036854775808" }) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Parse(input)));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.TryParse("-" + input, out MultiPrecision<Pow2.N4> parsed));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(parsed));
+            }
+
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.TryParse("1e9223372036854775808", out _));
+            foreach (string input in new[] { "12", "12.5", "-0.125", "12.5e2" }) {
+                MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N4>.Parse(input);
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Parse(input + "\n"));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.TryParse(input + "\n", out MultiPrecision<Pow2.N4> parsed));
+                Assert.AreEqual(expected, parsed);
+            }
+        }
     }
 }
