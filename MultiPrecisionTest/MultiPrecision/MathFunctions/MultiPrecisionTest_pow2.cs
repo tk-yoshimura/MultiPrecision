@@ -147,5 +147,22 @@ namespace MultiPrecisionTest.Functions {
 
             Assert.AreEqual(MultiPrecision<Pow2.N4>.BitDecrement(two), MultiPrecision<Pow2.N4>.Pow2(previousOne));
         }
+
+        [TestMethod]
+        public void Pow2AndPow10WithSmallNegativeExponentsTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> previous = MultiPrecision<Pow2.N4>.BitDecrement(one);
+            MultiPrecision<Pow2.N4> secondPrevious = MultiPrecision<Pow2.N4>.BitDecrement(previous);
+            MultiPrecision<Pow2.N4> stepBelowOne = MultiPrecision<Pow2.N4>.Ldexp(1, -MultiPrecision<Pow2.N4>.Bits);
+
+            // The drop below one is approximately |x| times the logarithm of the base.
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow2(MultiPrecision<Pow2.N4>.Ldexp(-stepBelowOne, -1)));
+            Assert.AreEqual(previous, MultiPrecision<Pow2.N4>.Pow2(-stepBelowOne));
+            Assert.AreEqual(secondPrevious, MultiPrecision<Pow2.N4>.Pow2(-3L * stepBelowOne));
+
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow10(MultiPrecision<Pow2.N4>.Ldexp(-stepBelowOne, -3)));
+            Assert.AreEqual(previous, MultiPrecision<Pow2.N4>.Pow10(MultiPrecision<Pow2.N4>.Ldexp(-stepBelowOne, -2)));
+            Assert.AreEqual(secondPrevious, MultiPrecision<Pow2.N4>.Pow10(-stepBelowOne));
+        }
     }
 }

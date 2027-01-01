@@ -1060,5 +1060,50 @@ namespace MultiPrecisionTest.Arithmetics {
                 Assert.AreEqual(-expected, -1L - -offset);
             }
         }
+
+        [TestMethod]
+        public void MulDivRoundingWithMaximumLongScalarTest() {
+            const long scalar = long.MaxValue;
+            MultiPrecision<N4> value = scalar;
+            MultiPrecision<N4> one = MultiPrecision<N4>.One;
+            MultiPrecision<N4> lower = MultiPrecision<N4>.BitDecrement(value);
+            MultiPrecision<N4> upper = MultiPrecision<N4>.BitIncrement(value);
+            MultiPrecision<N4> belowOne = MultiPrecision<N4>.BitDecrement(one);
+            MultiPrecision<N4> aboveOne = MultiPrecision<N4>.BitIncrement(one);
+            MultiPrecision<N4> secondUpper = MultiPrecision<N4>.BitIncrement(upper);
+
+            Assert.AreEqual(lower, belowOne * scalar);
+            Assert.AreEqual(-lower, -scalar * belowOne);
+            Assert.AreEqual(secondUpper, scalar * aboveOne);
+            Assert.AreEqual(-secondUpper, -aboveOne * scalar);
+
+            // Dividing one step at scalar by scalar gives just over half an ulp above one.
+            Assert.AreEqual(belowOne, lower / scalar);
+            Assert.AreEqual(one, value / scalar);
+            Assert.AreEqual(aboveOne, upper / scalar);
+            Assert.AreEqual(-aboveOne, upper / -scalar);
+            Assert.AreEqual(aboveOne, -upper / -scalar);
+        }
+
+        [TestMethod]
+        public void DivNormalizesBeforeExponentSaturationTest() {
+            long maxExponent = MultiPrecision<N4>.MaxValue.Exponent;
+            MultiPrecision<N4> epsilon = MultiPrecision<N4>.Epsilon;
+            MultiPrecision<N4> top = MultiPrecision<N4>.Ldexp(1.125, maxExponent);
+            MultiPrecision<N4> bottom = MultiPrecision<N4>.Ldexp(1.125, epsilon.Exponent);
+            MultiPrecision<N4> divisor = 0.75, overflowingDivisor = 0.5625, underflowingDivisor = 3;
+            MultiPrecision<N4> expectedTop = MultiPrecision<N4>.Ldexp(1.5, maxExponent);
+            MultiPrecision<N4> expectedBottom = MultiPrecision<N4>.Ldexp(1.5, epsilon.Exponent);
+
+            Assert.AreEqual(expectedTop, top / divisor);
+            Assert.AreEqual(-expectedTop, top / -divisor);
+            Assert.IsTrue(MultiPrecision<N4>.IsPositiveInfinity(top / overflowingDivisor));
+            Assert.IsTrue(MultiPrecision<N4>.IsNegativeInfinity(-top / overflowingDivisor));
+
+            Assert.AreEqual(expectedBottom, bottom / divisor);
+            Assert.AreEqual(-expectedBottom, bottom / -divisor);
+            Assert.IsTrue(MultiPrecision<N4>.IsPlusZero(bottom / underflowingDivisor));
+            Assert.IsTrue(MultiPrecision<N4>.IsMinusZero(bottom / -underflowingDivisor));
+        }
     }
 }

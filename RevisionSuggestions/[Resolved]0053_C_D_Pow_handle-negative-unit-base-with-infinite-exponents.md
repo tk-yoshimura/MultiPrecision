@@ -20,4 +20,4 @@ Handle either sign of the unit base with an infinite exponent before checking in
 
 ## Resolution status
 
-Open. Reproduced with both infinite exponents. The related finite magnitude and positive-base assertions are in [PowInfiniteRealExponentMagnitudeTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L253). The fix is deferred.
+Resolved. [Pow](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_pow.cs#L5) handles both signs of the unit base with infinite exponents before testing for an integer-valued exponent. The focused Debug run verified both infinities for both signs and the existing cases for finite exponents. [Infinite real exponent test](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L253)

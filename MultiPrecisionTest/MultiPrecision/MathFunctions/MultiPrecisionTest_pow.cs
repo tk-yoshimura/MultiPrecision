@@ -263,7 +263,8 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Pow(2, plusInfinity));
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(2, minusInfinity)));
 
-            //TODO CHECK 0053: Pow(-One, ±Infinity) returns NaN. Math.Pow returns one for both.
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow(-one, plusInfinity));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow(-one, minusInfinity));
         }
 
         [TestMethod]
@@ -279,6 +280,37 @@ namespace MultiPrecisionTest.Functions {
                 Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow(minusOne, exponent));
                 Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow(minusOne, -exponent));
             }
+        }
+
+        [TestMethod]
+        public void PowLongExponentsNearUnitBaseTest() {
+            const long exponent = 1L << 30;
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> delta = MultiPrecision<Pow2.N4>.Ldexp(1, -80);
+            MultiPrecision<Pow2.N4> baseValue = one + delta;
+            MultiPrecision<Pow2.N4> linear = MultiPrecision<Pow2.N4>.Ldexp(1, -50);
+            MultiPrecision<Pow2.N4> quadratic = MultiPrecision<Pow2.N4>.Ldexp(1, -101);
+
+            // For these exponents the rounded binomial expansion retains the linear and quadratic terms.
+            MultiPrecision<Pow2.N4> expected = one + linear + quadratic;
+            Assert.AreEqual(expected - delta, MultiPrecision<Pow2.N4>.Pow(baseValue, exponent - 1));
+            Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Pow(baseValue, exponent));
+            Assert.AreEqual(expected + delta, MultiPrecision<Pow2.N4>.Pow(baseValue, exponent + 1));
+            Assert.AreEqual(-(expected + delta), MultiPrecision<Pow2.N4>.Pow(-baseValue, exponent + 1));
+            Assert.AreEqual(one - linear + quadratic, MultiPrecision<Pow2.N4>.Pow(baseValue, -exponent));
+
+            const long largeExponent = 1L << 40;
+            MultiPrecision<Pow2.N4> largeLinear = MultiPrecision<Pow2.N4>.Ldexp(1, -40);
+            MultiPrecision<Pow2.N4> largeQuadratic = MultiPrecision<Pow2.N4>.Ldexp(1, -81);
+            MultiPrecision<Pow2.N4> stepAboveOne = MultiPrecision<Pow2.N4>.Ldexp(1, 1 - MultiPrecision<Pow2.N4>.Bits);
+            MultiPrecision<Pow2.N4> stepBelowOne = MultiPrecision<Pow2.N4>.Ldexp(stepAboveOne, -1);
+
+            // The remaining binomial terms round to -43 steps for the power and +85 for the reciprocal.
+            MultiPrecision<Pow2.N4> largePower = one + largeLinear + largeQuadratic - 43L * stepAboveOne;
+            MultiPrecision<Pow2.N4> inversePower = one - largeLinear + largeQuadratic + 85L * stepBelowOne;
+            Assert.AreEqual(largePower, MultiPrecision<Pow2.N4>.Pow(baseValue, largeExponent));
+            Assert.AreEqual(largePower, MultiPrecision<Pow2.N4>.Pow(-baseValue, largeExponent));
+            Assert.AreEqual(inversePower, MultiPrecision<Pow2.N4>.Pow(baseValue, -largeExponent));
         }
     }
 }

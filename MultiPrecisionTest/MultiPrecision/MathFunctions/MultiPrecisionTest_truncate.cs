@@ -311,5 +311,27 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(highestPower, MultiPrecision<Pow2.N4>.TruncateMantissa(max, bits - 1));
             Assert.AreEqual(-highestPower, MultiPrecision<Pow2.N4>.TruncateMantissa(-max, bits - 1));
         }
+
+        [TestMethod]
+        public void RoundingToSignedZeroAtSmallestMagnitudeAndHalfTest() {
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            MultiPrecision<Pow2.N4> half = MultiPrecision<Pow2.N4>.Point5;
+            MultiPrecision<Pow2.N4> belowHalf = MultiPrecision<Pow2.N4>.BitDecrement(half);
+            MultiPrecision<Pow2.N4> aboveHalf = MultiPrecision<Pow2.N4>.BitIncrement(half);
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Floor(epsilon)));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.MinusOne, MultiPrecision<Pow2.N4>.Floor(-epsilon));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.One, MultiPrecision<Pow2.N4>.Ceiling(epsilon));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Ceiling(-epsilon)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Truncate(epsilon)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Truncate(-epsilon)));
+
+            foreach (MultiPrecision<Pow2.N4> value in new[] { epsilon, belowHalf, half }) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Round(value)));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Round(-value)));
+            }
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.One, MultiPrecision<Pow2.N4>.Round(aboveHalf));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.MinusOne, MultiPrecision<Pow2.N4>.Round(-aboveHalf));
+        }
     }
 }

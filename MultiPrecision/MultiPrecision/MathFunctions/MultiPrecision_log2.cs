@@ -23,6 +23,13 @@
                 return (MultiPrecision<Plus1<N>>.Log1p(offset) / MultiPrecision<Plus1<N>>.Ln2).Convert<N>();
             }
 
+            // Keep the fractional bits through recombination when the result has magnitude below one.
+            return x.Exponent is -1 or 0
+                ? MultiPrecision<Plus1<N>>.Log2FiniteCore(x.Convert<Plus1<N>>()).Convert<N>()
+                : Log2FiniteCore(x);
+        }
+
+        private static MultiPrecision<N> Log2FiniteCore(MultiPrecision<N> x) {
             BigUInt<Double<N>> v = new(x.mantissa.Value, offset: 0);
 
             int sft;

@@ -3,6 +3,12 @@
     public sealed partial class MultiPrecision<N> {
 
         public static MultiPrecision<N> Exp(MultiPrecision<N> x) {
+            if (x.Exponent < 1 - Bits) {
+                // The nonlinear correction is positive and too small to cross an output
+                // midpoint in this range. Linear ties already round upward.
+                return One + x;
+            }
+
             return MultiPrecision<Plus1<N>>.Pow2Core<N>(x.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.LbE);
         }
 

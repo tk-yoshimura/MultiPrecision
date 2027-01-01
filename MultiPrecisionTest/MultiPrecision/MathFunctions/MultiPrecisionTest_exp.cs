@@ -149,5 +149,30 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(smaller, MultiPrecision<Pow2.N4>.Expm1(smaller));
             Assert.AreEqual(-smaller, MultiPrecision<Pow2.N4>.Expm1(-smaller));
         }
+
+        [TestMethod]
+        public void ExpAtOutputMidpointsNearOneTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> previous = MultiPrecision<Pow2.N4>.BitDecrement(one);
+            MultiPrecision<Pow2.N4> secondPrevious = MultiPrecision<Pow2.N4>.BitDecrement(previous);
+            MultiPrecision<Pow2.N4> next = MultiPrecision<Pow2.N4>.BitIncrement(one);
+            MultiPrecision<Pow2.N4> stepBelowOne = MultiPrecision<Pow2.N4>.Ldexp(1, -MultiPrecision<Pow2.N4>.Bits);
+            MultiPrecision<Pow2.N4> halfStep = MultiPrecision<Pow2.N4>.Ldexp(stepBelowOne, -1);
+
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Exp(halfStep));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Exp(MultiPrecision<Pow2.N4>.BitDecrement(stepBelowOne)));
+            Assert.AreEqual(next, MultiPrecision<Pow2.N4>.Exp(stepBelowOne));
+            Assert.AreEqual(next, MultiPrecision<Pow2.N4>.Exp(MultiPrecision<Pow2.N4>.BitIncrement(stepBelowOne)));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Exp(MultiPrecision<Pow2.N4>.Ldexp(-halfStep, -1)));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Exp(-MultiPrecision<Pow2.N4>.BitDecrement(halfStep)));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Exp(-halfStep));
+            Assert.AreEqual(previous, MultiPrecision<Pow2.N4>.Exp(-MultiPrecision<Pow2.N4>.BitIncrement(halfStep)));
+
+            MultiPrecision<Pow2.N4> secondHalfStep = 3 * halfStep;
+            Assert.AreEqual(previous, MultiPrecision<Pow2.N4>.Exp(-secondHalfStep));
+            Assert.AreEqual(secondPrevious, MultiPrecision<Pow2.N4>.Exp(-MultiPrecision<Pow2.N4>.BitIncrement(secondHalfStep)));
+            Assert.AreEqual(next, MultiPrecision<Pow2.N4>.Exp(2 * stepBelowOne));
+            Assert.AreEqual(secondPrevious, MultiPrecision<Pow2.N4>.Exp(-2 * stepBelowOne));
+        }
     }
 }

@@ -232,7 +232,7 @@ The table gives the reduction in time per operation in a local .NET 10 Release b
 | `op_Modulus` | A smaller dividend with the same exponent, a zero remainder before and during reduction across a large exponent gap, and signed underflow of a nonzero remainder. [Remainder zero paths](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L995) |
 | `Div`, `Rcp` | Division on both sides of a reciprocal rounding midpoint and the verified result of `Rcp` on the upper side, for both input signs. [Reciprocal midpoint tests](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_rcp.cs#L83) |
 
-All 17 selected Debug tests passed. The log is in `TestResults/arithmetic-boundary-followup/focused-tests.log`. These checks were run without collecting coverage. The incorrect reciprocal rounding on the lower side is tracked in [issue 0052](0052_D_C_Rcp_round-on-the-correct-side-of-output-midpoints.md).
+All 17 selected Debug tests passed. The log is in `TestResults/arithmetic-boundary-followup/focused-tests.log`. These checks were run without collecting coverage. The incorrect reciprocal rounding on the lower side was recorded in [issue 0052]([Resolved]0052_D_C_Rcp_round-on-the-correct-side-of-output-midpoints.md).
 
 ### Scalar alignment, exponent scaling, and power boundaries
 
@@ -244,7 +244,45 @@ All 17 selected Debug tests passed. The log is in `TestResults/arithmetic-bounda
 
 The two uncovered scalar alignment outcomes in the original baseline are the zero-scalar alternatives in the internal `Add` and `Diff` helpers. The public scalar overloads handle zero before calling those helpers.
 
-The focused Debug run passed all 23 related tests. The log is in `TestResults/basic-arithmetic-branch-followup/focused-tests.log`. The negative unit base case is tracked in [issue 0053](0053_C_D_Pow_handle-negative-unit-base-with-infinite-exponents.md).
+The focused Debug run passed all 23 related tests. The log is in `TestResults/basic-arithmetic-branch-followup/focused-tests.log`. The negative unit base case was recorded in [issue 0053]([Resolved]0053_C_D_Pow_handle-negative-unit-base-with-infinite-exponents.md).
+
+### Exact tolerance and aggregate range boundaries
+
+| Functions | Added test cases |
+| --- | --- |
+| `NearlyEquals` | Opposite-sign values immediately on either side of an inclusive tolerance. The two neighbors exercise the alignment-width cutoff and the nonzero discarded-tail check. The test also checks negative tolerance and equality of opposite signed zeros with zero tolerance. [Opposite-sign tolerance boundary](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_cmp.cs#L337) |
+| `Average` | Restoration of the accumulation scale after two reductions and cancellation, with an exactly representable mean at the smallest finite magnitude. Additional cases verify infinity and NaN after rescaling. [Scale restoration](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_enumexpand.cs#L164), [nonfinite inputs after rescaling](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_enumexpand.cs#L180) |
+| `Variance` | Overflow in the centered difference and in the moment product, continued evaluation after overflow, and a NaN sample after an overflowing prefix. A reordered sample set verifies a representable result at the largest finite exponent. [Variance overflow paths](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_enumexpand.cs#L192) |
+
+The focused Debug run passed all 15 related tests without collecting coverage. The log is in `TestResults/aggregate-arithmetic-branches/focused-tests.log`. The test cases also exposed [an average that loses tiny samples during rescaling](0054_C_B_Average_preserve-tiny-samples-during-rescaled-cancellation.md) and [a finite variance lost after an overflowing prefix](0055_B_B_Variance_recover-finite-results-after-an-overflowing-prefix.md).
+
+### Quotient normalization, signed rounding, and long powers
+
+| Functions | Added test cases |
+| --- | --- |
+| `Mul`, `Div` | Signed floating-point results with the non-power-of-two scalar `long.MaxValue`. Adjacent operands exercise quotient normalization on both sides of one. [Maximum long scalar](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L1065) |
+| `Div` | An exponent difference above the finite limit that normalizes back into range, alongside true overflow and signed underflow. [Quotient normalization](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L1089) |
+| `Truncate`, `Floor`, `Ceiling`, `Round` | Results at the smallest finite magnitude for both signs, signed zero at the ties at ±1/2, and the change to ±1 just beyond those ties. [Signed zero boundaries](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_truncate.cs#L316) |
+| `Pow` | Repeated squaring and the reciprocal path for a near-unit base with large `long` exponents, including the sign of an odd power of the negative base. [Near-unit powers](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L285) |
+
+The focused Debug run passed all 17 related tests without collecting coverage. The log is in `TestResults/arithmetic-exponent-boundaries/focused-tests.log`. A separate probe of a larger exponent reproduced [rounding error amplification in Pow]([Resolved]0056_C_C_Pow_retain-guard-bits-through-long-exponent-squaring.md).
+
+### Exponential normalization and logarithm reduction boundaries
+
+| Functions | Added test cases |
+| --- | --- |
+| `Pow2`, `Pow10` | Small negative exponents whose exact results round back to one or remain at one of its two predecessors. [Small negative exponents](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow2.cs#L152) |
+| `Exp` | Verified inputs near the output rounding midpoints on both sides of one, including a round-up across the unit boundary. [Exponential midpoint neighbors](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_exp.cs#L154) |
+| `Log1p` | The quadratic correction at tiny positive and negative inputs, with the correction below or at the scale of a final rounding step. [Small-argument logarithms](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_log.cs#L122) |
+| `Log2` | The exact cutoffs of the near-one interval and their inner neighbors, using an independent wider series as a reference. [Logarithm reduction cutoffs](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_log2.cs#L165) |
+
+The focused Debug run passed all 31 related tests without collecting coverage. The log is in `TestResults/elementary-reduction-boundaries/focused-tests.log`. Separate probes recorded [one-ULP exponential midpoint discrepancies]([Resolved]0057_D_C_Exp_resolve-rounding-midpoints-near-one.md) and [two-ULP logarithm discrepancies at the outer neighbors of the cutoffs]([Resolved]0058_D_C_Log2_preserve-accuracy-at-near-one-reduction-cutoffs.md).
+
+### Verification of issues 0052, 0053, and 0056–0058
+
+The focused Debug run passed 64 related tests for reciprocal, power, exponential, logarithm, and their consumers. The five direct regression tests also passed in Release. They include exact assertions for the reported midpoint inputs, both infinite exponents of the negative unit base, and the large positive and negative `long` exponents of the near-unit base. Logs are in `TestResults/issue-c-d-elementary/focused-debug.log` and `TestResults/issue-c-d-elementary/regressions-release.log`. The coverage baseline predates these fixes.
+
+A local Release microbenchmark used eight inputs, five timed samples per process, and the mean of two process medians. At 128 and 1,024 bits, `Rcp` fell from 4.99 to 1.01 and from 30.95 to 5.62 µs per call, respectively. For the sample mixing inputs inside and outside the guarded `Log2` interval, the times rose from 59.70 to 71.04 and from 484.33 to 506.66 µs per call. The raw timings are in `TestResults/issue-c-d-elementary/perf-final-*.log`.
 
 ## Full-suite baseline by function
 

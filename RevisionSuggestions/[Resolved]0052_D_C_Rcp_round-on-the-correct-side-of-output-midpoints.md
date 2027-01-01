@@ -22,4 +22,4 @@ Use the original operand to distinguish both sides of the midpoint before roundi
 
 ## Resolution status
 
-Open. Reproduced with the exact dyadic input above. [ReciprocalNeighborsOfOutputMidpointTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_rcp.cs#L83) checks division on both sides and the verified side for `Rcp`. The reciprocal fix is deferred.
+Resolved. [Rcp](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_rcp.cs#L5) uses the existing division of one by the input. The division remainder and normalization determine the final rounding. The focused Debug run verified reciprocal and division on both sides of the midpoint and for both input signs. [Reciprocal midpoint test](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_rcp.cs#L83)

@@ -117,5 +117,18 @@ namespace MultiPrecisionTest.Functions {
                 Console.Write("\n");
             }
         }
+
+        [TestMethod]
+        public void Log1pQuadraticCorrectionAtTinyInputsTest() {
+            int bits = MultiPrecision<Pow2.N4>.Bits;
+            MultiPrecision<Pow2.N4> x = MultiPrecision<Pow2.N4>.Ldexp(1, 1 - bits);
+            MultiPrecision<Pow2.N4> smaller = MultiPrecision<Pow2.N4>.Ldexp(x, -1);
+
+            // The quadratic term in log(1+x) decreases the result for either sign of x.
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitDecrement(x), MultiPrecision<Pow2.N4>.Log1p(x));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitDecrement(-x), MultiPrecision<Pow2.N4>.Log1p(-x));
+            Assert.AreEqual(smaller, MultiPrecision<Pow2.N4>.Log1p(smaller));
+            Assert.AreEqual(-smaller, MultiPrecision<Pow2.N4>.Log1p(-smaller));
+        }
     }
 }

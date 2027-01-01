@@ -93,10 +93,6 @@ namespace MultiPrecisionTest.Functions {
 
                 Assert.AreEqual(expected, 1L / x);
                 Assert.AreEqual(-expected, 1L / -x);
-                if (k == belowMidpoint) {
-                    //TODO CHECK 0052: Rcp rounds to BitIncrement(lower) instead of lower.
-                    continue;
-                }
                 Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Rcp(x));
                 Assert.AreEqual(-expected, MultiPrecision<Pow2.N4>.Rcp(-x));
             }

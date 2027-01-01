@@ -332,5 +332,28 @@ namespace MultiPrecisionTest.Common {
             Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(one, -epsilon, one));
             Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(one, epsilon, one));
         }
+
+        [TestMethod]
+        public void NearlyEqualsOppositeSignsAtExactToleranceTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> step = MultiPrecision<Pow2.N4>.Ldexp(1, 1 - MultiPrecision<Pow2.N4>.Bits);
+            MultiPrecision<Pow2.N4> tolerance = MultiPrecision<Pow2.N4>.BitIncrement(one);
+
+            (MultiPrecision<Pow2.N4> Magnitude, bool Expected)[] cases = [
+                (MultiPrecision<Pow2.N4>.BitDecrement(step), true),
+                (step, true),
+                (MultiPrecision<Pow2.N4>.BitIncrement(step), false),
+            ];
+            foreach ((MultiPrecision<Pow2.N4> magnitude, bool expected) in cases) {
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.NearlyEquals(one, -magnitude, tolerance));
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.NearlyEquals(-magnitude, one, tolerance));
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.NearlyEquals(-one, magnitude, tolerance));
+            }
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(one, -one, 8));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(one, one, -step));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(
+                MultiPrecision<Pow2.N4>.PlusZero, MultiPrecision<Pow2.N4>.MinusZero, MultiPrecision<Pow2.N4>.MinusZero));
+        }
     }
 }

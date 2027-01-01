@@ -159,5 +159,52 @@ namespace MultiPrecisionTest.Common {
 
             Assert.AreEqual((MultiPrecision<Pow2.N4>)3, Consume().Average());
         }
+
+        [TestMethod]
+        public void EnumAverageRestoresScaleAfterCancellationTest() {
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            MultiPrecision<Pow2.N4> top = MultiPrecision<Pow2.N4>.Ldexp(1, MultiPrecision<Pow2.N4>.MaxValue.Exponent);
+            MultiPrecision<Pow2.N4>[] scaledTwice = [top, top, top, top, -top, -top, -top, -top, 9L * epsilon];
+
+            Assert.AreEqual(epsilon, scaledTwice.Average());
+            Assert.AreEqual(-epsilon, scaledTwice.Select(value => -value).Average());
+
+            MultiPrecision<Pow2.N4> small = MultiPrecision<Pow2.N4>.Ldexp(1.5, epsilon.Exponent);
+            MultiPrecision<Pow2.N4>[] cancellationFirst = [top, top, -top, -top, .. Enumerable.Repeat(small, 8)];
+            Assert.AreEqual(epsilon, cancellationFirst.Average());
+
+            //TODO CHECK 0054: With the eight small samples before -top, -top, Average returns zero instead of epsilon.
+        }
+
+        [TestMethod]
+        public void EnumAverageNonfiniteAfterRescalingTest() {
+            MultiPrecision<Pow2.N4> top = MultiPrecision<Pow2.N4>.Ldexp(1, MultiPrecision<Pow2.N4>.MaxValue.Exponent);
+            MultiPrecision<Pow2.N4> plusInfinity = MultiPrecision<Pow2.N4>.PositiveInfinity;
+            MultiPrecision<Pow2.N4> minusInfinity = MultiPrecision<Pow2.N4>.NegativeInfinity;
+            MultiPrecision<Pow2.N4>[] scaledThenInfinite = [top, top, minusInfinity, 1];
+            MultiPrecision<Pow2.N4>[] scaledThenOppositeInfinities = [.. scaledThenInfinite, plusInfinity];
+
+            Assert.AreEqual(minusInfinity, scaledThenInfinite.Average());
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(scaledThenOppositeInfinities.Average()));
+        }
+
+        [TestMethod]
+        public void EnumVarianceOverflowPathsTest() {
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            MultiPrecision<Pow2.N4> top = MultiPrecision<Pow2.N4>.Ldexp(1, maxExponent);
+            MultiPrecision<Pow2.N4> x = MultiPrecision<Pow2.N4>.Ldexp(1, maxExponent / 2 + 1);
+            MultiPrecision<Pow2.N4>[] overflowingDelta = [-top, top, 0];
+            MultiPrecision<Pow2.N4>[] overflowingMoment = [-x, x, 0];
+            MultiPrecision<Pow2.N4>[] withNaN = [.. overflowingMoment, MultiPrecision<Pow2.N4>.NaN];
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(overflowingDelta.Variance()));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(overflowingMoment.Variance()));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(withNaN.Variance()));
+
+            MultiPrecision<Pow2.N4>[] zeroPrefix = [0, 0, 0, 0, 0, 0, -x, x];
+            Assert.AreEqual(top, zeroPrefix.Variance());
+
+            //TODO CHECK 0055: Moving -x, x before the six zeros leaves an infinite variance instead of top.
+        }
     }
 }

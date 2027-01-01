@@ -160,5 +160,32 @@ namespace MultiPrecisionTest.Functions {
                 Assert.IsTrue(MultiPrecision<N12>.NearlyEqualBits(exponent, y_dec, 2));
             }
         }
+
+        [TestMethod]
+        public void Log2AtNearOneReductionCutoffsTest() {
+            MultiPrecision<Pow2.N4> lower = 0.75, upper = 1.25;
+            MultiPrecision<Pow2.N4>[] inputs = [
+                MultiPrecision<Pow2.N4>.BitDecrement(lower), lower, MultiPrecision<Pow2.N4>.BitIncrement(lower),
+                MultiPrecision<Pow2.N4>.BitDecrement(upper), upper, MultiPrecision<Pow2.N4>.BitIncrement(upper),
+            ];
+
+            foreach (MultiPrecision<Pow2.N4> x in inputs) {
+                MultiPrecision<Pow2.N8> wide = x.Convert<Pow2.N8>();
+                MultiPrecision<Pow2.N8> z = (wide - 1) / (wide + 1), square = z * z;
+                MultiPrecision<Pow2.N8> power = z, sum = z;
+                for (long k = 3; ; k += 2) {
+                    power *= square;
+                    MultiPrecision<Pow2.N8> next = sum + power / k;
+                    if (next == sum) {
+                        break;
+                    }
+                    sum = next;
+                }
+
+                // ln(x) = 2 atanh((x - 1) / (x + 1)).
+                MultiPrecision<Pow2.N4> expected = (2L * sum / MultiPrecision<Pow2.N8>.Ln2).Convert<Pow2.N4>();
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Log2(x), x.ToHexcode());
+            }
+        }
     }
 }

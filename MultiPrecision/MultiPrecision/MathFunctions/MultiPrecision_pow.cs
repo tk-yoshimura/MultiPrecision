@@ -7,6 +7,10 @@
                 return IsNaN(x) ? NaN : 1;
             }
 
+            if (IsInfinity(y) && (x == One || x == MinusOne)) {
+                return One;
+            }
+
             if (x.Sign == Sign.Minus) {
                 if (!IsInteger(y)) {
                     return NaN;
@@ -17,10 +21,6 @@
 
                 MultiPrecision<N> magnitude = Pow(Abs(x), y);
                 return HasIntegerUnitsBit(y) ? -magnitude : magnitude;
-            }
-
-            if (IsInfinity(y) && x == One) {
-                return One;
             }
 
             return MultiPrecision<Plus1<N>>.Pow2Core<N>(y.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.Log2(x.Convert<Plus1<N>>()));
@@ -36,21 +36,29 @@
             }
 
             ulong magnitude = UIntUtil.Abs(n);
-            MultiPrecision<Plus1<N>> wideBase = x.Convert<Plus1<N>>();
-            MultiPrecision<Plus1<N>> power = PowUnsigned(wideBase, magnitude);
+            // Squaring can amplify earlier rounding errors by about the exponent magnitude.
+            // Keep at least eight guard bits after allowing for that amplification.
+            return magnitude < (1UL << (UIntUtil.UInt32Bits - 8))
+                ? PowInteger<Plus1<N>>(x, magnitude, reciprocal: n < 0)
+                : PowInteger<Plus4<N>>(x, magnitude, reciprocal: n < 0);
+        }
 
-            if (n < 0) {
+        private static MultiPrecision<N> PowInteger<M>(MultiPrecision<N> x, ulong magnitude, bool reciprocal) where M : struct, IConstant {
+            MultiPrecision<M> wideBase = x.Convert<M>();
+            MultiPrecision<M> power = PowUnsigned(wideBase, magnitude);
+
+            if (reciprocal) {
                 // The reciprocal can still be representable when the positive power overflows.
-                power = IsFinite(x) && MultiPrecision<Plus1<N>>.IsInfinity(power)
-                    ? PowUnsigned(MultiPrecision<Plus1<N>>.Rcp(wideBase), magnitude)
-                    : MultiPrecision<Plus1<N>>.Rcp(power);
+                power = IsFinite(x) && MultiPrecision<M>.IsInfinity(power)
+                    ? PowUnsigned(MultiPrecision<M>.Rcp(wideBase), magnitude)
+                    : MultiPrecision<M>.Rcp(power);
             }
 
             return power.Convert<N>();
         }
 
-        private static MultiPrecision<Plus1<N>> PowUnsigned(MultiPrecision<Plus1<N>> factor, ulong exponent) {
-            MultiPrecision<Plus1<N>> power = MultiPrecision<Plus1<N>>.One;
+        private static MultiPrecision<M> PowUnsigned<M>(MultiPrecision<M> factor, ulong exponent) where M : struct, IConstant {
+            MultiPrecision<M> power = MultiPrecision<M>.One;
 
             while (exponent > 0) {
                 if ((exponent & 1) == 1) {
