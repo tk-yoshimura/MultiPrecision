@@ -23,7 +23,8 @@
         }
 
         public static MultiPrecision<N> operator -(long a, MultiPrecision<N> b) {
-            return Neg(Sub(b, a));
+            MultiPrecision<N> difference = Sub(b, a);
+            return IsZero(difference) && b == a ? Zero : Neg(difference);
         }
 
         public static MultiPrecision<N> operator *(MultiPrecision<N> a, MultiPrecision<N> b) {
@@ -47,7 +48,7 @@
         }
 
         public static MultiPrecision<N> operator /(long a, MultiPrecision<N> b) {
-            return a * Rcp(b);
+            return Div((MultiPrecision<N>)a, b);
         }
 
         public static MultiPrecision<N> operator %(MultiPrecision<N> a, MultiPrecision<N> b) {
@@ -115,6 +116,9 @@
             else {
                 (Mantissa<N> mantissa, Int64 exponent, Sign sign) = Diff((a.mantissa, a.Exponent), (b.mantissa, b.Exponent));
 
+                if (mantissa.IsZero) {
+                    return Zero;
+                }
                 return new MultiPrecision<N>(sign == Sign.Plus ? a.Sign : b.Sign, exponent, mantissa, round: false);
             }
         }
@@ -147,6 +151,9 @@
             if (a.Sign == b.Sign) {
                 (Mantissa<N> mantissa, Int64 exponent, Sign sign) = Diff((a.mantissa, a.Exponent), (b.mantissa, b.Exponent));
 
+                if (mantissa.IsZero) {
+                    return Zero;
+                }
                 return new MultiPrecision<N>(
                     (a.Sign == Sign.Plus ^ sign == Sign.Plus) ? Sign.Minus : Sign.Plus,
                     exponent, mantissa, round: false);
@@ -212,7 +219,7 @@
 
         public static MultiPrecision<N> Add(MultiPrecision<N> a, long b) {
             if (b == 0) {
-                return a;
+                return IsZero(a) ? Zero : a;
             }
 
             if (IsNaN(a)) {
@@ -235,6 +242,9 @@
             else {
                 (Mantissa<N> n, Int64 exponent, Sign sign) = Diff((a.mantissa, a.Exponent), b_abs);
 
+                if (n.IsZero) {
+                    return Zero;
+                }
                 return new MultiPrecision<N>(sign == Sign.Plus ? a.Sign : UIntUtil.Sign(b), exponent, n, round: false);
             }
         }
@@ -259,6 +269,9 @@
             if (a.Sign == UIntUtil.Sign(b)) {
                 (Mantissa<N> n, Int64 exponent, Sign sign) = Diff((a.mantissa, a.Exponent), b_abs);
 
+                if (n.IsZero) {
+                    return Zero;
+                }
                 return new MultiPrecision<N>(
                     (a.Sign == Sign.Plus ^ sign == Sign.Plus) ? Sign.Minus : Sign.Plus,
                     exponent, n, round: false

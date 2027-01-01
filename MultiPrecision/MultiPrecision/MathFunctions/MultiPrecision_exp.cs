@@ -3,9 +3,7 @@
     public sealed partial class MultiPrecision<N> {
 
         public static MultiPrecision<N> Exp(MultiPrecision<N> x) {
-            MultiPrecision<Plus1<N>> y = MultiPrecision<Plus1<N>>.Pow2(x.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.LbE);
-
-            return y.Convert<N>();
+            return MultiPrecision<Plus1<N>>.Pow2Core<N>(x.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.LbE);
         }
 
         public static MultiPrecision<N> Expm1(MultiPrecision<N> x) {

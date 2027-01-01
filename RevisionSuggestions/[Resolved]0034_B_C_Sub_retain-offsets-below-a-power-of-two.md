@@ -16,8 +16,8 @@ The exponent-gap cutoff needs to account for the change in spacing across the lo
 
 ## Proposed fix
 
-Retain the last relevant alignment bit for subtraction from a power of two. Verify the midpoint below the power, the next value on each side of that midpoint, and both argument orders in [AddSubAlignmentAtMantissaWidthTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L668).
+Retain the last relevant alignment bit for subtraction from a power of two. Verify the midpoint below the power, the next value on each side of that midpoint, and both argument orders in [AddSubAlignmentAtMantissaWidthTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L667).
 
 ## Resolution status
 
-Open. Identified by source inspection. Runtime reproduction, implementation, and regression assertions are deferred.
+Resolved. Subtraction keeps one more alignment bit so offsets below a power of two can affect the rounded result. Verified by [AddSubAlignmentAtMantissaWidthTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L667) in the focused MultiPrecisionTest run. See the [implementation](../MultiPrecision/MultiPrecision/Arithmetics/MultiPrecision_arithmetics_core.cs#L34).

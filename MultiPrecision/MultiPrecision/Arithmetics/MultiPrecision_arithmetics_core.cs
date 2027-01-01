@@ -35,7 +35,7 @@
             if (a.exponent > b.exponent) {
                 long exponent_delta = a.exponent - b.exponent;
 
-                if (exponent_delta <= Mantissa<N>.Bits) {
+                if (exponent_delta <= Mantissa<N>.Bits + 1) {
                     (Mantissa<N> n, int n_exponent) = Mantissa<N>.Sub(a.n, b.n, checked((int)exponent_delta));
                     long exponent = checked(a.exponent + n_exponent);
 
@@ -48,7 +48,7 @@
             else if (a.exponent < b.exponent) {
                 long exponent_delta = b.exponent - a.exponent;
 
-                if (exponent_delta <= Mantissa<N>.Bits) {
+                if (exponent_delta <= Mantissa<N>.Bits + 1) {
                     (Mantissa<N> n, int n_exponent) = Mantissa<N>.Sub(b.n, a.n, checked((int)exponent_delta));
                     long exponent = checked(b.exponent + n_exponent);
 
@@ -135,7 +135,7 @@
         internal static (Mantissa<N> n, long exponent, Sign sign) Diff((Mantissa<N> n, long exponent) a, UInt64 b) {
             long exponent_delta = (b > 0uL) ? a.exponent : Int64.MaxValue;
 
-            if (exponent_delta < -Mantissa<N>.Bits) {
+            if (exponent_delta < -Mantissa<N>.Bits - 1) {
                 uint lzc = UIntUtil.LeadingZeroCount(b);
                 Mantissa<N> n = new(
                     BigUInt<N>.LeftShift(

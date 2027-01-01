@@ -23,7 +23,7 @@
                 throw new ArgumentException($"{nameof(min)},{nameof(max)}");
             }
 
-            return Min(Max(v, min), max);
+            return v < min ? min : v > max ? max : v;
         }
     }
 }

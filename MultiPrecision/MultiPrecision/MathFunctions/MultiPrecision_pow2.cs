@@ -3,19 +3,22 @@
     public sealed partial class MultiPrecision<N> {
 
         public static MultiPrecision<N> Pow2(MultiPrecision<N> x) {
+            return MultiPrecision<Plus1<N>>.Pow2Core<N>(x.Convert<Plus1<N>>());
+        }
 
+        private static MultiPrecision<M> Pow2Core<M>(MultiPrecision<N> x) where M : struct, IConstant {
             if (IsNaN(x)) {
-                return NaN;
+                return MultiPrecision<M>.NaN;
             }
 
             MultiPrecision<N> x_int = Floor(x);
 
             if (x_int.Exponent >= UIntUtil.UInt32Bits) {
                 if (x.Sign == Sign.Plus) {
-                    return PositiveInfinity;
+                    return MultiPrecision<M>.PositiveInfinity;
                 }
                 else {
-                    return Zero;
+                    return MultiPrecision<M>.Zero;
                 }
             }
 
@@ -29,7 +32,7 @@
             MultiPrecision<N> v = Ln2 * x_frac;
 
             if (IsZero(v) || v.Exponent < int.MinValue) {
-                return new MultiPrecision<N>(Sign.Plus, exponent, Mantissa<N>.One, round: false);
+                return new MultiPrecision<M>(Sign.Plus, exponent, Mantissa<M>.One, round: false);
             }
 
             BigUInt<Double<N>> a = BigUInt<Double<N>>.Top40000000u;
@@ -50,11 +53,15 @@
 
             uint lzc = a.LeadingZeroCount;
 
-            BigUInt<N> n = BigUInt<Double<N>>.RightRoundShift(a, Bits - (int)lzc, enable_clone: false).Convert<N>(check_overflow: false);
+            int shift = BigUInt<Double<N>>.Bits - (int)lzc - MultiPrecision<M>.Bits;
+            BigUInt<Double<N>> rounded = BigUInt<Double<N>>.RightRoundShift(a, shift, enable_clone: false);
+            long outputExponent = exponent + 1 - (long)lzc;
 
-            MultiPrecision<N> y = new(Sign.Plus, exponent + 1 - (long)lzc, new Mantissa<N>(n), round: false);
+            if (rounded.Digits > MultiPrecision<M>.Length) {
+                return new MultiPrecision<M>(Sign.Plus, outputExponent + 1, Mantissa<M>.One, round: false);
+            }
 
-            return y;
+            return new MultiPrecision<M>(Sign.Plus, outputExponent, new Mantissa<M>(rounded.Convert<M>(check_overflow: false)), round: false);
         }
     }
 }

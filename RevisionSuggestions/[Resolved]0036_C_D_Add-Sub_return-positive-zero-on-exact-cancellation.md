@@ -20,4 +20,4 @@ Check the sign for equal-magnitude addition and subtraction in both operand orde
 
 ## Resolution status
 
-Open. Identified by source inspection. Runtime reproduction, implementation, and regression assertions are deferred.
+Resolved. Exact cancellation in addition and subtraction selects positive zero. Signed underflow retains the sign of the nonzero difference. Verified by [AddSubCancellationSignTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L715) in the focused MultiPrecisionTest run. See the [implementation](../MultiPrecision/MultiPrecision/Arithmetics/MultiPrecision_arithmetics.cs#L126).

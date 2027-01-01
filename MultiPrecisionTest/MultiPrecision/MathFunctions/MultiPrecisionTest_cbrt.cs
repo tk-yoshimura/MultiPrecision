@@ -126,5 +126,44 @@ namespace MultiPrecisionTest.Functions {
 
             Assert.IsTrue(MultiPrecision<Pow2.N16>.IsMinusZero(MultiPrecision<Pow2.N16>.Cbrt(MultiPrecision<Pow2.N16>.MinusZero)));
         }
+
+        [TestMethod]
+        public void CbrtAtFiniteRangeEndpointsTest() {
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            MultiPrecision<Pow2.N4> max = MultiPrecision<Pow2.N4>.MaxValue;
+            long lowRootExponent = (epsilon.Exponent - 2) / 3;
+            long highRootExponent = max.Exponent / 3;
+            MultiPrecision<Pow2.N4> lowRoot = MultiPrecision<Pow2.N4>.Cbrt(epsilon);
+            MultiPrecision<Pow2.N4> highRoot = MultiPrecision<Pow2.N4>.Cbrt(max);
+
+            // The scaled radicands are 4 and just below 2, respectively.
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.Ldexp(1.5, lowRootExponent) < lowRoot);
+            Assert.IsTrue(lowRoot < MultiPrecision<Pow2.N4>.Ldexp(1.625, lowRootExponent));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.Ldexp(1.25, highRootExponent) < highRoot);
+            Assert.IsTrue(highRoot < MultiPrecision<Pow2.N4>.Ldexp(1.28125, highRootExponent));
+            Assert.AreEqual(-lowRoot, MultiPrecision<Pow2.N4>.Cbrt(-epsilon));
+            Assert.AreEqual(-highRoot, MultiPrecision<Pow2.N4>.Cbrt(-max));
+        }
+
+        [TestMethod]
+        public void CbrtNeighborsAroundOutputMidpointTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> d = MultiPrecision<Pow2.N4>.Ldexp(1, -64);
+            MultiPrecision<Pow2.N4> step = MultiPrecision<Pow2.N4>.Ldexp(1, 1 - MultiPrecision<Pow2.N4>.Bits);
+            MultiPrecision<Pow2.N4> lowerRoot = one + d;
+            MultiPrecision<Pow2.N4> upperRoot = MultiPrecision<Pow2.N4>.BitIncrement(lowerRoot);
+            MultiPrecision<Pow2.N4> nearMidpointCube = one + 3L * d + 3L * step;
+            MultiPrecision<Pow2.N4> lowerInput = MultiPrecision<Pow2.N4>.BitDecrement(nearMidpointCube);
+            MultiPrecision<Pow2.N4> upperInput = MultiPrecision<Pow2.N4>.BitIncrement(nearMidpointCube);
+
+            Assert.AreEqual(lowerRoot, MultiPrecision<Pow2.N4>.Cbrt(lowerInput));
+            Assert.AreEqual(upperRoot, MultiPrecision<Pow2.N4>.Cbrt(upperInput));
+            Assert.AreEqual(-lowerRoot, MultiPrecision<Pow2.N4>.Cbrt(-lowerInput));
+            Assert.AreEqual(-upperRoot, MultiPrecision<Pow2.N4>.Cbrt(-upperInput));
+
+            // The exact midpoint cube is strictly greater than nearMidpointCube.
+            Assert.AreEqual(lowerRoot, MultiPrecision<Pow2.N4>.Cbrt(nearMidpointCube));
+            Assert.AreEqual(-lowerRoot, MultiPrecision<Pow2.N4>.Cbrt(-nearMidpointCube));
+        }
     }
 }

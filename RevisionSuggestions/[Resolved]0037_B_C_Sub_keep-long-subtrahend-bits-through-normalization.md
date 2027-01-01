@@ -16,8 +16,8 @@ Scalar alignment needs to retain the bits that distinguish a tie from a value im
 
 ## Proposed fix
 
-Round only after subtracting the aligned scalar, retaining the needed guard and sticky information. Extend [AddSubLongAlignmentBoundariesTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L721) with scalar values at and immediately around the midpoint for both signs.
+Round only after subtracting the aligned scalar, retaining the needed guard and sticky information. Extend [AddSubLongAlignmentBoundariesTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L753) with scalar values at and immediately around the midpoint for both signs.
 
 ## Resolution status
 
-Open. Identified by source inspection. Runtime reproduction, implementation, and regression assertions are deferred.
+Resolved. A discarded scalar tail continues to lower the aligned difference, so a value just below a rounding midpoint stays below it. Verified by [AddSubLongAlignmentBoundariesTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L753) in the focused MultiPrecisionTest run. See the [implementation](../MultiPrecision/Mantissa/Mantissa_arithmetics.cs#L61).

@@ -73,7 +73,51 @@ namespace MultiPrecision {
         }
 
         public static bool NearlyEquals(MultiPrecision<N> a, MultiPrecision<N> b, MultiPrecision<N> eps) {
-            return a - eps <= b && b <= a + eps;
+            if (!IsFinite(a) || !IsFinite(b) || !IsFinite(eps)) {
+                return a - eps <= b && b <= a + eps;
+            }
+            if (eps < Zero) {
+                return false;
+            }
+
+            MultiPrecision<N> larger = Abs(a), smaller = Abs(b);
+            if (larger < smaller) {
+                (larger, smaller) = (smaller, larger);
+            }
+
+            return a.Sign == b.Sign
+                ? CompareMagnitudeSum(smaller, eps, larger) >= 0
+                : CompareMagnitudeSum(larger, smaller, eps) <= 0;
+        }
+
+        private static int CompareMagnitudeSum(MultiPrecision<N> a, MultiPrecision<N> b, MultiPrecision<N> target) {
+            if (a < b) {
+                (a, b) = (b, a);
+            }
+            if (IsZero(b) || a >= target) {
+                return IsZero(b) ? a.CompareTo(target) : 1;
+            }
+
+            long exponentDelta = target.Exponent - a.Exponent;
+            if (exponentDelta > 1) {
+                return -1;
+            }
+
+            // Compare b with the exact difference target - a at the scale of a's mantissa.
+            BigUInt<Plus1<N>> difference =
+                (new BigUInt<N>(target.Mantissa).Convert<Plus1<N>>() << (int)exponentDelta) -
+                new BigUInt<N>(a.Mantissa).Convert<Plus1<N>>();
+
+            long shift = a.Exponent - b.Exponent;
+            if (shift >= Bits) {
+                return -1;
+            }
+
+            BigUInt<N> mantissa = new(b.Mantissa);
+            BigUInt<N> aligned = mantissa >> (int)shift;
+            int order = aligned.Convert<Plus1<N>>().CompareTo(difference);
+
+            return order == 0 && (aligned << (int)shift) != mantissa ? 1 : order;
         }
 
         public static bool NearlyEqualBits(MultiPrecision<N> a, MultiPrecision<N> b, int ignore_bits) {

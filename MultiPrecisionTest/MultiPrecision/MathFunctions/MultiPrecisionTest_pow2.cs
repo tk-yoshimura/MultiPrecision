@@ -99,5 +99,53 @@ namespace MultiPrecisionTest.Functions {
 
             Assert.AreEqual(MultiPrecision<Pow2.N8>.Zero, minf);
         }
+
+        [TestMethod]
+        public void Pow2FractionalExponentLimitsTest() {
+            MultiPrecision<Pow2.N4> half = MultiPrecision<Pow2.N4>.Point5;
+            MultiPrecision<Pow2.N4> sqrt2 = MultiPrecision<Pow2.N4>.Sqrt2;
+            long minExponent = MultiPrecision<Pow2.N4>.Epsilon.Exponent;
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            MultiPrecision<Pow2.N4> atMin = MultiPrecision<Pow2.N4>.Pow2(minExponent + half);
+            MultiPrecision<Pow2.N4> atMax = MultiPrecision<Pow2.N4>.Pow2(maxExponent + half);
+
+            Assert.AreEqual(minExponent, atMin.Exponent);
+            Assert.AreEqual(maxExponent, atMax.Exponent);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(MultiPrecision<Pow2.N4>.Ldexp(sqrt2, minExponent), atMin, 1));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(MultiPrecision<Pow2.N4>.Ldexp(sqrt2, maxExponent), atMax, 1));
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow2(minExponent - 1L - half)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Pow2(maxExponent + 1L + half)));
+        }
+
+        [TestMethod]
+        public void Pow2SmallPositiveExponentsTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> next = MultiPrecision<Pow2.N4>.BitIncrement(one);
+            MultiPrecision<Pow2.N4> second = MultiPrecision<Pow2.N4>.BitIncrement(next);
+            MultiPrecision<Pow2.N4> delta = MultiPrecision<Pow2.N4>.Ldexp(1, -MultiPrecision<Pow2.N4>.Bits);
+
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow2(MultiPrecision<Pow2.N4>.PlusZero));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow2(MultiPrecision<Pow2.N4>.MinusZero));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow2(MultiPrecision<Pow2.N4>.Epsilon));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow2(delta));
+            Assert.AreEqual(next, MultiPrecision<Pow2.N4>.Pow2(MultiPrecision<Pow2.N4>.Ldexp(3L * delta, -1)));
+            Assert.AreEqual(next, MultiPrecision<Pow2.N4>.Pow2(3L * delta));
+            Assert.AreEqual(second, MultiPrecision<Pow2.N4>.Pow2(5L * delta));
+        }
+
+        [TestMethod]
+        public void Pow2NearPositiveIntegralCutoffTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One, two = 2;
+            MultiPrecision<Pow2.N4> previousOne = MultiPrecision<Pow2.N4>.BitDecrement(one);
+            MultiPrecision<Pow2.N4> thirdBelowOne = MultiPrecision<Pow2.N4>.BitDecrement(MultiPrecision<Pow2.N4>.BitDecrement(previousOne));
+            MultiPrecision<Pow2.N4> secondBelowTwo = MultiPrecision<Pow2.N4>.BitDecrement(MultiPrecision<Pow2.N4>.BitDecrement(two));
+
+            Assert.AreEqual(secondBelowTwo, MultiPrecision<Pow2.N4>.Pow2(thirdBelowOne));
+            Assert.AreEqual(two, MultiPrecision<Pow2.N4>.Pow2(one));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitIncrement(two), MultiPrecision<Pow2.N4>.Pow2(MultiPrecision<Pow2.N4>.BitIncrement(one)));
+
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitDecrement(two), MultiPrecision<Pow2.N4>.Pow2(previousOne));
+        }
     }
 }

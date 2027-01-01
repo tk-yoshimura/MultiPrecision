@@ -148,5 +148,35 @@ namespace MultiPrecisionTest.Functions {
                 Assert.AreEqual(MultiPrecision<Pow2.N4>.BitIncrement(root), MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.BitIncrement(MultiPrecision<Pow2.N4>.BitIncrement(square))));
             }
         }
+
+        [TestMethod]
+        public void SqrtMidpointsBelowOneTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> d = MultiPrecision<Pow2.N4>.Ldexp(1, -64);
+            MultiPrecision<Pow2.N4> step = MultiPrecision<Pow2.N4>.Ldexp(1, -MultiPrecision<Pow2.N4>.Bits);
+            MultiPrecision<Pow2.N4> center = one - d;
+            MultiPrecision<Pow2.N4> lowerInput = one - 2L * d;
+            MultiPrecision<Pow2.N4> exactSquare = lowerInput + step;
+            MultiPrecision<Pow2.N4> upperInput = exactSquare + step;
+
+            // For N4, step = d^2. The midpoint below center squares to lowerInput + d^3 + d^4/4.
+            // The midpoint above center squares to upperInput - d^3 + d^4/4.
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitDecrement(center), MultiPrecision<Pow2.N4>.Sqrt(lowerInput));
+            Assert.AreEqual(center, MultiPrecision<Pow2.N4>.Sqrt(exactSquare));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitIncrement(center), MultiPrecision<Pow2.N4>.Sqrt(upperInput));
+        }
+
+        [TestMethod]
+        public void SqrtDyadicSquaresAcrossExponentParityTest() {
+            foreach (int shift in new[] { -512, -1, 0, 1, 512 }) {
+                MultiPrecision<Pow2.N4> evenExponentSquare = MultiPrecision<Pow2.N4>.Ldexp(1.5625, 2 * shift);
+                MultiPrecision<Pow2.N4> oddExponentSquare = MultiPrecision<Pow2.N4>.Ldexp(3.0625, 2 * shift);
+                MultiPrecision<Pow2.N4> evenExponentRoot = MultiPrecision<Pow2.N4>.Ldexp(1.25, shift);
+                MultiPrecision<Pow2.N4> oddExponentRoot = MultiPrecision<Pow2.N4>.Ldexp(1.75, shift);
+
+                Assert.AreEqual(evenExponentRoot, MultiPrecision<Pow2.N4>.Sqrt(evenExponentSquare), $"shift {shift}");
+                Assert.AreEqual(oddExponentRoot, MultiPrecision<Pow2.N4>.Sqrt(oddExponentSquare), $"shift {shift}");
+            }
+        }
     }
 }

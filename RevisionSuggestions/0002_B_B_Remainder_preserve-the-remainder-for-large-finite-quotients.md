@@ -2,13 +2,24 @@
 
 ## Issue details
 
-At `Pow2.N4`, `Ldexp(One, 129) % 3` returns zero and `Ldexp(One, 130) % 3` throws `ArgumentException`. The exact remainders are 2 and 1 respectively because powers of two alternate between 2 and 1 modulo 3. Both dividends and both expected results are representable.
+The original reproduction at `Pow2.N4` returned zero for `Ldexp(One, 129) % 3` and threw `ArgumentException` for `Ldexp(One, 130) % 3`. The exact remainders are 2 and 1 respectively because powers of two alternate between 2 and 1 modulo 3. Both dividends and both expected results are representable. [Issue 0009]([Resolved]0009_B_C_Truncate_accept-finite-values-with-no-fractional-bits.md) subsequently removed that exception from truncation of large finite values.
 
-The [remainder operator](../MultiPrecision/MultiPrecision/Arithmetics/MultiPrecision_arithmetics.cs#L62) truncates a quotient that has already been rounded to the working precision. A large quotient can lose the fractional information needed to choose the truncation result or reach the exponent limit in [Truncate](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_truncate.cs#L10).
+The [remainder operator](../MultiPrecision/MultiPrecision/Arithmetics/MultiPrecision_arithmetics.cs#L62) truncates a quotient that has already been rounded to the working precision, and then multiplies that integer by the divisor at the same precision. Either intermediate rounding can change the remainder.
+
+## Source analysis for a quotient near three
+
+At `Pow2.N4`, let `u = 2^(1 - Bits)`, and use divisor `1 + u`. The values `3 + 2u` and `3 + 4u` are the representable neighbors of the exact product `3(1 + u)`. Their exact quotients are `3 - u/(1 + u)` and `3 + u/(1 + u)`. Both round to three at working precision, so truncation after division still loses the crossing at three after the fix for [issue 0049]([Resolved]0049_C_C_Div_avoid-rounding-twice-during-normalization.md). The product used by the operator rounds to `3 + 4u`.
+
+| Dividend | Exact remainder | Result predicted by source inspection |
+| --- | --- | --- |
+| `3 + 2u` | `1`, using truncating quotient 2 | `-2u` |
+| `3 + 4u` | `u`, using truncating quotient 3 | positive zero |
+
+Nearby exact dyadic cases are covered by [RemNeighborsOfDyadicMultipleTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L884).
 
 ## Issue level B
 
-The public operator can return an incorrect remainder or throw on valid finite inputs with a large dividend-to-divisor ratio.
+The public operator can return an incorrect remainder, including a wrong sign, on valid finite inputs near integer quotient boundaries.
 
 ## Fix difficulty B
 
@@ -16,8 +27,8 @@ The implementation needs to retain enough information to compute the remainder a
 
 ## Proposed fix
 
-Reduce the significands using the exponent gap and round the final remainder. Add regression cases for powers of two on both sides of the observed cutoff, for both signs of the dividend, and for exact multiples.
+Reduce the significands using the exponent gap and round the final remainder. Add regression cases for powers of two on both sides of the observed cutoff and for dividends immediately beside a small integer multiple. Verify both signs of the dividend and exact multiples.
 
 ## Resolution status
 
-Open. Reproduced the incorrect result and exception on `Pow2.N4`. Implementation and regression assertions are deferred.
+Open. The large-quotient failures were reproduced on the original implementation. The cases near three were identified by source inspection and await runtime reproduction. Implementation and regression assertions are deferred.

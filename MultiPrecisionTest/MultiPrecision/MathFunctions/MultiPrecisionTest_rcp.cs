@@ -57,6 +57,29 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void RcpExponentLimitsTest() {
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            MultiPrecision<Pow2.N4> twiceEpsilon = MultiPrecision<Pow2.N4>.Ldexp(epsilon, 1);
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            MultiPrecision<Pow2.N4> topPower = MultiPrecision<Pow2.N4>.Ldexp(1, maxExponent);
+
+            Assert.AreEqual(twiceEpsilon, MultiPrecision<Pow2.N4>.Rcp(topPower));
+            Assert.AreEqual(-twiceEpsilon, MultiPrecision<Pow2.N4>.Rcp(-topPower));
+            Assert.AreEqual(topPower, MultiPrecision<Pow2.N4>.Rcp(twiceEpsilon));
+            Assert.AreEqual(-topPower, MultiPrecision<Pow2.N4>.Rcp(-twiceEpsilon));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Rcp(epsilon)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(MultiPrecision<Pow2.N4>.Rcp(-epsilon)));
+
+            MultiPrecision<Pow2.N4> input = MultiPrecision<Pow2.N4>.Ldexp(1.5, maxExponent);
+            MultiPrecision<Pow2.N4> twoThirds = (MultiPrecision<Pow2.N4>)2 / (MultiPrecision<Pow2.N4>)3;
+            MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N4>.Ldexp(twoThirds, -maxExponent);
+            MultiPrecision<Pow2.N4> actual = MultiPrecision<Pow2.N4>.Rcp(input);
+
+            Assert.AreEqual(epsilon.Exponent, actual.Exponent);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, actual, 1));
+        }
+
+        [TestMethod]
         public void RcpBorderTest() {
             MultiPrecision<Pow2.N8>[] borders = [-2, -1, -0.5, 0.5, 1, 2];
 

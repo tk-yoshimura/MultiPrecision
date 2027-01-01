@@ -250,5 +250,66 @@ namespace MultiPrecisionTest.Functions {
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Pow10(huge)));
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow10(-huge)));
         }
+
+        [TestMethod]
+        public void RoundAtLastFractionalBitTest() {
+            int bits = MultiPrecision<Pow2.N4>.Bits;
+            MultiPrecision<Pow2.N4> even = MultiPrecision<Pow2.N4>.Ldexp(1, bits - 2);
+            MultiPrecision<Pow2.N4> odd = even + 1L, nextEven = even + 2L;
+            MultiPrecision<Pow2.N4> evenHalf = even + MultiPrecision<Pow2.N4>.Point5;
+            MultiPrecision<Pow2.N4> oddHalf = odd + MultiPrecision<Pow2.N4>.Point5;
+            MultiPrecision<Pow2.N4> belowEven = MultiPrecision<Pow2.N4>.BitDecrement(even);
+
+            Assert.AreEqual(even, MultiPrecision<Pow2.N4>.Round(belowEven));
+            Assert.AreEqual(even, MultiPrecision<Pow2.N4>.Round(evenHalf));
+            Assert.AreEqual(nextEven, MultiPrecision<Pow2.N4>.Round(oddHalf));
+            Assert.AreEqual(-even, MultiPrecision<Pow2.N4>.Round(-evenHalf));
+            Assert.AreEqual(-nextEven, MultiPrecision<Pow2.N4>.Round(-oddHalf));
+
+            Assert.AreEqual(odd, MultiPrecision<Pow2.N4>.Truncate(oddHalf));
+            Assert.AreEqual(-odd, MultiPrecision<Pow2.N4>.Truncate(-oddHalf));
+            Assert.AreEqual(odd, MultiPrecision<Pow2.N4>.Floor(oddHalf));
+            Assert.AreEqual(-nextEven, MultiPrecision<Pow2.N4>.Floor(-oddHalf));
+            Assert.AreEqual(nextEven, MultiPrecision<Pow2.N4>.Ceiling(oddHalf));
+            Assert.AreEqual(-odd, MultiPrecision<Pow2.N4>.Ceiling(-oddHalf));
+        }
+
+        [TestMethod]
+        public void RoundTruncateMantissaAtWordBoundariesTest() {
+            int bits = MultiPrecision<Pow2.N4>.Bits;
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+
+            foreach (int droppedBits in new[] { 31, 32, 33, bits - 1 }) {
+                MultiPrecision<Pow2.N4> midpoint = one + MultiPrecision<Pow2.N4>.Ldexp(1, droppedBits - bits);
+                MultiPrecision<Pow2.N4> upper = one + MultiPrecision<Pow2.N4>.Ldexp(1, droppedBits - bits + 1);
+                MultiPrecision<Pow2.N4> belowMidpoint = MultiPrecision<Pow2.N4>.BitDecrement(midpoint);
+                MultiPrecision<Pow2.N4> aboveMidpoint = MultiPrecision<Pow2.N4>.BitIncrement(midpoint);
+
+                Assert.AreEqual(one, MultiPrecision<Pow2.N4>.RoundMantissa(belowMidpoint, droppedBits), $"drop {droppedBits}");
+                Assert.AreEqual(upper, MultiPrecision<Pow2.N4>.RoundMantissa(midpoint, droppedBits), $"drop {droppedBits}");
+                Assert.AreEqual(upper, MultiPrecision<Pow2.N4>.RoundMantissa(aboveMidpoint, droppedBits), $"drop {droppedBits}");
+                Assert.AreEqual(-upper, MultiPrecision<Pow2.N4>.RoundMantissa(-midpoint, droppedBits), $"drop {droppedBits}");
+                Assert.AreEqual(one, MultiPrecision<Pow2.N4>.TruncateMantissa(aboveMidpoint, droppedBits), $"drop {droppedBits}");
+                Assert.AreEqual(-one, MultiPrecision<Pow2.N4>.TruncateMantissa(-aboveMidpoint, droppedBits), $"drop {droppedBits}");
+                Assert.AreEqual(upper, MultiPrecision<Pow2.N4>.TruncateMantissa(upper, droppedBits), $"drop {droppedBits}");
+            }
+        }
+
+        [TestMethod]
+        public void RoundTruncateMantissaAtMaxExponentTest() {
+            int bits = MultiPrecision<Pow2.N4>.Bits;
+            MultiPrecision<Pow2.N4> max = MultiPrecision<Pow2.N4>.MaxValue;
+            MultiPrecision<Pow2.N4> previous = MultiPrecision<Pow2.N4>.BitDecrement(max);
+            MultiPrecision<Pow2.N4> highestPower = MultiPrecision<Pow2.N4>.Ldexp(1, max.Exponent);
+
+            Assert.AreEqual(previous, MultiPrecision<Pow2.N4>.RoundMantissa(previous, 1));
+            Assert.AreEqual(-previous, MultiPrecision<Pow2.N4>.RoundMantissa(-previous, 1));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.RoundMantissa(max, 1)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(MultiPrecision<Pow2.N4>.RoundMantissa(-max, 1)));
+            Assert.AreEqual(previous, MultiPrecision<Pow2.N4>.TruncateMantissa(max, 1));
+            Assert.AreEqual(-previous, MultiPrecision<Pow2.N4>.TruncateMantissa(-max, 1));
+            Assert.AreEqual(highestPower, MultiPrecision<Pow2.N4>.TruncateMantissa(max, bits - 1));
+            Assert.AreEqual(-highestPower, MultiPrecision<Pow2.N4>.TruncateMantissa(-max, bits - 1));
+        }
     }
 }

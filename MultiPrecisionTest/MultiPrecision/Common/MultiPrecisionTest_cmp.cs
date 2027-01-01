@@ -301,5 +301,36 @@ namespace MultiPrecisionTest.Common {
             Assert.IsFalse(n != n);
 #pragma warning restore CS1718
         }
+
+        [TestMethod]
+        public void NearlyEqualsExactToleranceBoundaryTest() {
+            MultiPrecision<Pow2.N4> tolerance = 0.25;
+
+            foreach ((double value, double minimum, double maximum) in new[] {
+                (1.5, 1.25, 1.75), (-1.5, -1.75, -1.25),
+            }) {
+                MultiPrecision<Pow2.N4> center = value, lower = minimum, upper = maximum;
+
+                Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(center, MultiPrecision<Pow2.N4>.BitDecrement(lower), tolerance));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(center, lower, tolerance));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(center, upper, tolerance));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(upper, center, tolerance));
+                Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(center, MultiPrecision<Pow2.N4>.BitIncrement(upper), tolerance));
+            }
+
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> next = MultiPrecision<Pow2.N4>.BitIncrement(one);
+            MultiPrecision<Pow2.N4> halfUlp = MultiPrecision<Pow2.N4>.Ldexp(1, -MultiPrecision<Pow2.N4>.Bits);
+            MultiPrecision<Pow2.N4> ulp = 2L * halfUlp;
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(one, next, halfUlp));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(next, one, halfUlp));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(one, next, MultiPrecision<Pow2.N4>.BitDecrement(ulp)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(one, next, ulp));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(next, one, MultiPrecision<Pow2.N4>.BitIncrement(ulp)));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(one, -epsilon, one));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(one, epsilon, one));
+        }
     }
 }

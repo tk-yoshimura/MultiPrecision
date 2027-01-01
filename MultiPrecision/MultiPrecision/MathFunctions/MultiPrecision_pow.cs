@@ -14,9 +14,7 @@
                 return One;
             }
 
-            MultiPrecision<Plus1<N>> z = MultiPrecision<Plus1<N>>.Pow2(y.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.Log2(x.Convert<Plus1<N>>()));
-
-            return z.Convert<N>();
+            return MultiPrecision<Plus1<N>>.Pow2Core<N>(y.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.Log2(x.Convert<Plus1<N>>()));
         }
 
         public static MultiPrecision<N> Pow(MultiPrecision<N> x, long n) {
@@ -28,19 +26,33 @@
                 return One;
             }
 
-            ulong n_abs = UIntUtil.Abs(n);
-            MultiPrecision<Plus1<N>> y = 1, z = x.Convert<Plus1<N>>();
+            ulong magnitude = UIntUtil.Abs(n);
+            MultiPrecision<Plus1<N>> wideBase = x.Convert<Plus1<N>>();
+            MultiPrecision<Plus1<N>> power = PowUnsigned(wideBase, magnitude);
 
-            while (n_abs > 0) {
-                if ((n_abs & 1) == 1) {
-                    y *= z;
-                }
-
-                z *= z;
-                n_abs >>= 1;
+            if (n < 0) {
+                // The reciprocal can still be representable when the positive power overflows.
+                power = IsFinite(x) && MultiPrecision<Plus1<N>>.IsInfinity(power)
+                    ? PowUnsigned(MultiPrecision<Plus1<N>>.Rcp(wideBase), magnitude)
+                    : MultiPrecision<Plus1<N>>.Rcp(power);
             }
 
-            return ((n > 0) ? y : (1 / y)).Convert<N>();
+            return power.Convert<N>();
+        }
+
+        private static MultiPrecision<Plus1<N>> PowUnsigned(MultiPrecision<Plus1<N>> factor, ulong exponent) {
+            MultiPrecision<Plus1<N>> power = MultiPrecision<Plus1<N>>.One;
+
+            while (exponent > 0) {
+                if ((exponent & 1) == 1) {
+                    power *= factor;
+                }
+
+                factor *= factor;
+                exponent >>= 1;
+            }
+
+            return power;
         }
 
         public static MultiPrecision<N> Square(MultiPrecision<N> x) {
@@ -48,7 +60,16 @@
         }
 
         public static MultiPrecision<N> Cube(MultiPrecision<N> x) {
-            return x * x * x;
+            if (IsNaN(x)) {
+                return NaN;
+            }
+            if (!IsFinite(x) || IsZero(x)) {
+                return x;
+            }
+
+            (Mantissa<N> mantissa, int adjustment) = Mantissa<N>.Cube(x.mantissa);
+
+            return new MultiPrecision<N>(x.Sign, 3 * x.Exponent + adjustment, mantissa, round: false);
         }
     }
 }

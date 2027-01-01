@@ -92,6 +92,55 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void PowIntegerPowerOfTwoLimitsTest() {
+            MultiPrecision<Pow2.N4> two = 2, half = MultiPrecision<Pow2.N4>.Point5;
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            long minExponent = epsilon.Exponent;
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            MultiPrecision<Pow2.N4> topPower = MultiPrecision<Pow2.N4>.Ldexp(1, maxExponent);
+            MultiPrecision<Pow2.N4> twiceEpsilon = MultiPrecision<Pow2.N4>.Ldexp(epsilon, 1);
+
+            Assert.AreEqual(topPower, MultiPrecision<Pow2.N4>.Pow(two, maxExponent));
+            Assert.AreEqual(-MultiPrecision<Pow2.N4>.Ldexp(1, maxExponent - 1), MultiPrecision<Pow2.N4>.Pow(-two, maxExponent - 1));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Pow(two, maxExponent + 1)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(MultiPrecision<Pow2.N4>.Pow(-two, maxExponent + 1)));
+            Assert.AreEqual(twiceEpsilon, MultiPrecision<Pow2.N4>.Pow(two, -maxExponent));
+            Assert.AreEqual(epsilon, MultiPrecision<Pow2.N4>.Pow(half, -minExponent));
+            Assert.AreEqual(epsilon, MultiPrecision<Pow2.N4>.Pow(two, minExponent));
+            Assert.AreEqual(-epsilon, MultiPrecision<Pow2.N4>.Pow(-two, minExponent));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(two, minExponent - 1)));
+        }
+
+        [TestMethod]
+        public void PowIntegerParityAtLongLimitsTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> minusZero = MultiPrecision<Pow2.N4>.MinusZero;
+            MultiPrecision<Pow2.N4> minusInfinity = MultiPrecision<Pow2.N4>.NegativeInfinity;
+
+            foreach ((long exponent, Sign expectedSign) in new[] {
+                (long.MinValue, Sign.Plus), (long.MinValue + 1, Sign.Minus),
+                (long.MaxValue - 1, Sign.Plus), (long.MaxValue, Sign.Minus),
+            }) {
+                Assert.AreEqual(expectedSign == Sign.Plus ? one : -one, MultiPrecision<Pow2.N4>.Pow(-one, exponent));
+
+                MultiPrecision<Pow2.N4> zeroPower = MultiPrecision<Pow2.N4>.Pow(minusZero, exponent);
+                MultiPrecision<Pow2.N4> infinityPower = MultiPrecision<Pow2.N4>.Pow(minusInfinity, exponent);
+
+                if (exponent > 0) {
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.IsZero(zeroPower));
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.IsInfinity(infinityPower));
+                }
+                else {
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.IsInfinity(zeroPower));
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.IsZero(infinityPower));
+                }
+
+                Assert.AreEqual(expectedSign, zeroPower.Sign);
+                Assert.AreEqual(expectedSign, infinityPower.Sign);
+            }
+        }
+
+        [TestMethod]
         public void PowUnnormalValueTest() {
             MultiPrecision<Pow2.N8> nz = MultiPrecision<Pow2.N8>.Pow(MultiPrecision<Pow2.N8>.NaN, 0);
             Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(nz));
@@ -104,6 +153,76 @@ namespace MultiPrecisionTest.Functions {
 
             MultiPrecision<Pow2.N8> nn = MultiPrecision<Pow2.N8>.Pow(MultiPrecision<Pow2.N8>.NaN, MultiPrecision<Pow2.N8>.NaN);
             Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(nn));
+        }
+
+        [TestMethod]
+        public void SquareCubeSpecialValuesTest() {
+            MultiPrecision<Pow2.N4> plusZero = MultiPrecision<Pow2.N4>.PlusZero;
+            MultiPrecision<Pow2.N4> minusZero = MultiPrecision<Pow2.N4>.MinusZero;
+            MultiPrecision<Pow2.N4> plusInfinity = MultiPrecision<Pow2.N4>.PositiveInfinity;
+            MultiPrecision<Pow2.N4> minusInfinity = MultiPrecision<Pow2.N4>.NegativeInfinity;
+            MultiPrecision<Pow2.N4> nan = MultiPrecision<Pow2.N4>.NaN;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Square(plusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Square(minusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Cube(plusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Cube(minusZero)));
+            Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Square(plusInfinity));
+            Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Square(minusInfinity));
+            Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Cube(plusInfinity));
+            Assert.AreEqual(minusInfinity, MultiPrecision<Pow2.N4>.Cube(minusInfinity));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Square(nan)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Cube(nan)));
+        }
+
+        [TestMethod]
+        public void SquareCubeExponentSaturationTest() {
+            long minExponent = MultiPrecision<Pow2.N4>.Epsilon.Exponent;
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            long squareMin = minExponent / 2, squareMax = maxExponent / 2;
+            long cubeMin = minExponent / 3, cubeMax = maxExponent / 3;
+
+            MultiPrecision<Pow2.N4> squareAtMin = MultiPrecision<Pow2.N4>.Ldexp(1, squareMin);
+            MultiPrecision<Pow2.N4> squareAtMax = MultiPrecision<Pow2.N4>.Ldexp(1, squareMax);
+            MultiPrecision<Pow2.N4> squareUnderflow = MultiPrecision<Pow2.N4>.Ldexp(1, squareMin - 1);
+            MultiPrecision<Pow2.N4> squareOverflow = MultiPrecision<Pow2.N4>.Ldexp(1, squareMax + 1);
+
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.Ldexp(1, 2 * squareMin), MultiPrecision<Pow2.N4>.Square(squareAtMin));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.Ldexp(1, 2 * squareMax), MultiPrecision<Pow2.N4>.Square(-squareAtMax));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Square(-squareUnderflow)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Square(-squareOverflow)));
+
+            MultiPrecision<Pow2.N4> cubeAtMin = MultiPrecision<Pow2.N4>.Ldexp(1, cubeMin);
+            MultiPrecision<Pow2.N4> cubeAtMax = MultiPrecision<Pow2.N4>.Ldexp(1, cubeMax);
+            MultiPrecision<Pow2.N4> cubeUnderflow = MultiPrecision<Pow2.N4>.Ldexp(1, cubeMin - 1);
+            MultiPrecision<Pow2.N4> cubeOverflow = MultiPrecision<Pow2.N4>.Ldexp(1, cubeMax + 1);
+
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.Ldexp(1, 3 * cubeMin), MultiPrecision<Pow2.N4>.Cube(cubeAtMin));
+            Assert.AreEqual(-MultiPrecision<Pow2.N4>.Ldexp(1, 3 * cubeMax), MultiPrecision<Pow2.N4>.Cube(-cubeAtMax));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Cube(cubeUnderflow)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Cube(-cubeUnderflow)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Cube(cubeOverflow)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(MultiPrecision<Pow2.N4>.Cube(-cubeOverflow)));
+        }
+
+        [TestMethod]
+        public void CubeRoundingNearOneTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> below = MultiPrecision<Pow2.N4>.Ldexp(1, -65);
+            MultiPrecision<Pow2.N4> above = MultiPrecision<Pow2.N4>.Ldexp(3, -66);
+            MultiPrecision<Pow2.N4> lowerCube = one + 3L * below;
+            MultiPrecision<Pow2.N4> upperCube = MultiPrecision<Pow2.N4>.BitIncrement(one + 3L * above);
+
+            // The term 3*d^2 is 3/8 ulp for the smaller offset and 27/32 ulp for the larger offset.
+            Assert.AreEqual(lowerCube, MultiPrecision<Pow2.N4>.Cube(one + below));
+            Assert.AreEqual(-lowerCube, MultiPrecision<Pow2.N4>.Cube(-(one + below)));
+            Assert.AreEqual(upperCube, MultiPrecision<Pow2.N4>.Cube(one + above));
+            Assert.AreEqual(-upperCube, MultiPrecision<Pow2.N4>.Cube(-(one + above)));
+
+            MultiPrecision<Pow2.N4> midpointCase = MultiPrecision<Pow2.N4>.Ldexp(5, -67);
+            MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N4>.BitIncrement(one + 3L * midpointCase);
+            Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Cube(one + midpointCase));
+            Assert.AreEqual(-expected, MultiPrecision<Pow2.N4>.Cube(-(one + midpointCase)));
         }
     }
 }

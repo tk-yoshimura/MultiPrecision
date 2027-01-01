@@ -16,8 +16,8 @@ Alignment and normalization need to share the discarded-bit information for the 
 
 ## Proposed fix
 
-Retain guard and sticky information until after normalization. Extend [AddRoundingAcrossPowerOfTwoTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L688) to check the exact midpoint and its neighbors with both operand signs and orders.
+Retain guard and sticky information until after normalization. Extend [AddRoundingAcrossPowerOfTwoTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L694) to check the exact midpoint and its neighbors with both operand signs and orders.
 
 ## Resolution status
 
-Open. Identified by source inspection. Runtime reproduction, implementation, and regression assertions are deferred.
+Resolved. Addition retains a guard word through alignment and normalization, then rounds once. Verified by [AddRoundingAcrossPowerOfTwoTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L694) in the focused MultiPrecisionTest run. See the [implementation](../MultiPrecision/Mantissa/Mantissa_arithmetics.cs#L11).

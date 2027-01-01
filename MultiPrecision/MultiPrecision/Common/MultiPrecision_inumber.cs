@@ -62,10 +62,23 @@ namespace MultiPrecision {
             return (value.mantissa.Value[bit / UIntUtil.UInt32Bits] & (1u << (bit % UIntUtil.UInt32Bits))) != 0;
         }
 
-        public static MultiPrecision<N> MaxMagnitude(MultiPrecision<N> x, MultiPrecision<N> y) => (Abs(x) > Abs(y) || IsNaN(x)) ? x : y;
-        public static MultiPrecision<N> MaxMagnitudeNumber(MultiPrecision<N> x, MultiPrecision<N> y) => (Abs(x) > Abs(y) || IsNaN(y)) ? x : y;
-        public static MultiPrecision<N> MinMagnitude(MultiPrecision<N> x, MultiPrecision<N> y) => (Abs(x) < Abs(y) || IsNaN(x)) ? x : y;
-        public static MultiPrecision<N> MinMagnitudeNumber(MultiPrecision<N> x, MultiPrecision<N> y) => (Abs(x) < Abs(y) || IsNaN(y)) ? x : y;
+        public static MultiPrecision<N> MaxMagnitude(MultiPrecision<N> x, MultiPrecision<N> y) {
+            MultiPrecision<N> ax = Abs(x), ay = Abs(y);
+            return ax == ay ? Max(x, y) : (ax > ay || IsNaN(x) ? x : y);
+        }
+
+        public static MultiPrecision<N> MaxMagnitudeNumber(MultiPrecision<N> x, MultiPrecision<N> y) {
+            return IsNaN(y) ? x : IsNaN(x) ? y : MaxMagnitude(x, y);
+        }
+
+        public static MultiPrecision<N> MinMagnitude(MultiPrecision<N> x, MultiPrecision<N> y) {
+            MultiPrecision<N> ax = Abs(x), ay = Abs(y);
+            return ax == ay ? Min(x, y) : (ax < ay || IsNaN(x) ? x : y);
+        }
+
+        public static MultiPrecision<N> MinMagnitudeNumber(MultiPrecision<N> x, MultiPrecision<N> y) {
+            return IsNaN(y) ? x : IsNaN(x) ? y : MinMagnitude(x, y);
+        }
 
         public static MultiPrecision<N> Parse(string s, NumberStyles style, IFormatProvider provider) => Parse(s);
         public static bool TryParse([AllowNull] string s, NumberStyles style, IFormatProvider provider, out MultiPrecision<N> result) => TryParse(s, out result);

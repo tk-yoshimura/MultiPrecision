@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MultiPrecision;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace MultiPrecisionTest.Common {
@@ -38,6 +39,125 @@ namespace MultiPrecisionTest.Common {
 
             Assert.AreEqual(-1, xs_none.MinIndex());
             Assert.AreEqual(-1, xs_none.MaxIndex());
+        }
+
+        [TestMethod]
+        public void EnumCompensatedSumAndAverageTest() {
+            MultiPrecision<Pow2.N4> large = MultiPrecision<Pow2.N4>.Ldexp(1, MultiPrecision<Pow2.N4>.Bits);
+            MultiPrecision<Pow2.N4>[] positive = [large, 1, 1, -large];
+            MultiPrecision<Pow2.N4>[] negative = [-large, -1, -1, large];
+
+            Assert.AreEqual((MultiPrecision<Pow2.N4>)2, positive.Sum());
+            Assert.AreEqual((MultiPrecision<Pow2.N4>)(-2), negative.Sum());
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.Point5, positive.Average());
+            Assert.AreEqual(-MultiPrecision<Pow2.N4>.Point5, negative.Average());
+        }
+
+        [TestMethod]
+        public void EnumStatsEmptyAndSingletonTest() {
+            var empty = Enumerable.Empty<MultiPrecision<Pow2.N4>>();
+            MultiPrecision<Pow2.N4> value = -1.25;
+            MultiPrecision<Pow2.N4>[] singleton = [value];
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(empty.Sum()));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(empty.Average()));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(empty.Variance()));
+            Assert.AreEqual(value, singleton.Sum());
+            Assert.AreEqual(value, singleton.Average());
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(singleton.Variance()));
+        }
+
+        [TestMethod]
+        public void EnumStatsNonfiniteTest() {
+            MultiPrecision<Pow2.N4> plusInfinity = MultiPrecision<Pow2.N4>.PositiveInfinity;
+            MultiPrecision<Pow2.N4> minusInfinity = MultiPrecision<Pow2.N4>.NegativeInfinity;
+            MultiPrecision<Pow2.N4> nan = MultiPrecision<Pow2.N4>.NaN;
+            MultiPrecision<Pow2.N4>[] endingWithInfinity = [1, plusInfinity];
+            MultiPrecision<Pow2.N4>[] oppositeInfinities = [plusInfinity, minusInfinity];
+            MultiPrecision<Pow2.N4>[] withNaN = [1, nan, 2];
+
+            Assert.AreEqual(plusInfinity, endingWithInfinity.Sum());
+            Assert.AreEqual(plusInfinity, endingWithInfinity.Average());
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(endingWithInfinity.Variance()));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(oppositeInfinities.Sum()));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(oppositeInfinities.Average()));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(withNaN.Sum()));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(withNaN.Average()));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(withNaN.Variance()));
+
+            MultiPrecision<Pow2.N4>[] startingWithInfinity = [plusInfinity, 1];
+            MultiPrecision<Pow2.N4>[] sameNegativeInfinities = [minusInfinity, 1, minusInfinity];
+            MultiPrecision<Pow2.N4>[] reversedOppositeInfinities = [minusInfinity, plusInfinity, 1];
+
+            Assert.AreEqual(plusInfinity, startingWithInfinity.Sum());
+            Assert.AreEqual(plusInfinity, startingWithInfinity.Average());
+            Assert.AreEqual(minusInfinity, sameNegativeInfinities.Sum());
+            Assert.AreEqual(minusInfinity, sameNegativeInfinities.Average());
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(reversedOppositeInfinities.Sum()));
+        }
+
+        [TestMethod]
+        public void EnumAverageAtFiniteRangeLimitTest() {
+            MultiPrecision<Pow2.N4> max = MultiPrecision<Pow2.N4>.MaxValue;
+            MultiPrecision<Pow2.N4> halfMax = MultiPrecision<Pow2.N4>.Ldexp(max, -1);
+            MultiPrecision<Pow2.N4>[] positive = [halfMax, halfMax];
+            MultiPrecision<Pow2.N4>[] negative = [-halfMax, -halfMax];
+
+            Assert.AreEqual(max, positive.Sum());
+            Assert.AreEqual(halfMax, positive.Average());
+            Assert.AreEqual(-max, negative.Sum());
+            Assert.AreEqual(-halfMax, negative.Average());
+
+            MultiPrecision<Pow2.N4>[] positiveOverflow = [max, max];
+            MultiPrecision<Pow2.N4>[] negativeOverflow = [-max, -max];
+            MultiPrecision<Pow2.N4>[] withCancellation = [max, max, -max, -max, 4];
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+
+            Assert.AreEqual(max, positiveOverflow.Average());
+            Assert.AreEqual(-max, negativeOverflow.Average());
+            Assert.AreEqual(4L * one / 5L, withCancellation.Average());
+        }
+
+        [TestMethod]
+        public void EnumVarianceWithCommonOffsetTest() {
+            MultiPrecision<Pow2.N4> half = MultiPrecision<Pow2.N4>.Point5;
+            MultiPrecision<Pow2.N4> quarter = 0.25;
+            MultiPrecision<Pow2.N4> center = MultiPrecision<Pow2.N4>.Ldexp(1, 48);
+            MultiPrecision<Pow2.N4>[] centered = [-half, half];
+            MultiPrecision<Pow2.N4>[] shifted = [center - half, center + half];
+            MultiPrecision<Pow2.N4>[] shiftedNegative = [-center - half, -center + half];
+
+            Assert.AreEqual(quarter, centered.Variance());
+            Assert.AreEqual(quarter, shifted.Variance());
+            Assert.AreEqual(quarter, shiftedNegative.Variance());
+
+            MultiPrecision<Pow2.N4> large = MultiPrecision<Pow2.N4>.Ldexp(1, 80);
+            MultiPrecision<Pow2.N4> max = MultiPrecision<Pow2.N4>.MaxValue;
+            MultiPrecision<Pow2.N4>[] largeOffset = [large - 1L, large + 1L];
+            MultiPrecision<Pow2.N4>[] negativeLargeOffset = [-large - 1L, -large + 1L];
+            MultiPrecision<Pow2.N4>[] identicalExtremes = [max, max];
+
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.One, largeOffset.Variance());
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.One, negativeLargeOffset.Variance());
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(identicalExtremes.Variance()));
+        }
+
+        [TestMethod]
+        public void EnumAverageFromFilteredSequenceTest() {
+            MultiPrecision<Pow2.N4>[] values = [1, -8, 3, -1, 5];
+            var positive = values.Where(value => value > MultiPrecision<Pow2.N4>.Zero);
+
+            Assert.AreEqual((MultiPrecision<Pow2.N4>)9, positive.Sum());
+            Assert.AreEqual((MultiPrecision<Pow2.N4>)3, positive.Average());
+
+            Queue<MultiPrecision<Pow2.N4>> pending = new(positive);
+            IEnumerable<MultiPrecision<Pow2.N4>> Consume() {
+                while (pending.TryDequeue(out MultiPrecision<Pow2.N4> value)) {
+                    yield return value;
+                }
+            }
+
+            Assert.AreEqual((MultiPrecision<Pow2.N4>)3, Consume().Average());
         }
     }
 }

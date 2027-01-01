@@ -112,5 +112,42 @@ namespace MultiPrecisionTest.Functions {
                 Console.Write("\n");
             }
         }
+        [TestMethod]
+        public void ExpExponentLimitsAndTinyInputsTest() {
+            MultiPrecision<Pow2.N8> one = MultiPrecision<Pow2.N8>.One;
+            MultiPrecision<Pow2.N8> epsilon = MultiPrecision<Pow2.N8>.Epsilon;
+            MultiPrecision<Pow2.N8> ln2 = MultiPrecision<Pow2.N8>.Ln2;
+            MultiPrecision<Pow2.N8> minArgument = epsilon.Exponent * ln2;
+            MultiPrecision<Pow2.N8> maxArgument = (MultiPrecision<Pow2.N8>.MaxValue.Exponent + 1) * ln2;
+            MultiPrecision<Pow2.N8> lower = MultiPrecision<Pow2.N8>.Exp(minArgument + one);
+            MultiPrecision<Pow2.N8> upper = MultiPrecision<Pow2.N8>.Exp(maxArgument - one);
+
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsFinite(lower));
+            Assert.IsTrue(lower >= epsilon && lower < one);
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsFinite(upper));
+            Assert.IsTrue(upper > one && upper <= MultiPrecision<Pow2.N8>.MaxValue);
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsPlusZero(MultiPrecision<Pow2.N8>.Exp(minArgument - one)));
+            Assert.IsTrue(MultiPrecision<Pow2.N8>.IsPositiveInfinity(MultiPrecision<Pow2.N8>.Exp(maxArgument + one)));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N8>.Exp(MultiPrecision<Pow2.N8>.MinusZero));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N8>.Exp(epsilon));
+
+            Assert.AreEqual(one, MultiPrecision<Pow2.N8>.Exp(-epsilon));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N8>.Pow10(-epsilon));
+            Assert.AreEqual(MultiPrecision<Plus1<Pow2.N8>>.One,
+                MultiPrecision<Plus1<Pow2.N8>>.Pow2(-MultiPrecision<Plus1<Pow2.N8>>.Epsilon));
+        }
+
+        [TestMethod]
+        public void Expm1QuadraticCorrectionAtTinyInputsTest() {
+            int bits = MultiPrecision<Pow2.N4>.Bits;
+            MultiPrecision<Pow2.N4> x = MultiPrecision<Pow2.N4>.Ldexp(1, 1 - bits);
+            MultiPrecision<Pow2.N4> smaller = MultiPrecision<Pow2.N4>.Ldexp(x, -1);
+
+            // The x^2/2 correction is half an upward step at x and a full step toward zero at -x.
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitIncrement(x), MultiPrecision<Pow2.N4>.Expm1(x));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitIncrement(-x), MultiPrecision<Pow2.N4>.Expm1(-x));
+            Assert.AreEqual(smaller, MultiPrecision<Pow2.N4>.Expm1(smaller));
+            Assert.AreEqual(-smaller, MultiPrecision<Pow2.N4>.Expm1(-smaller));
+        }
     }
 }

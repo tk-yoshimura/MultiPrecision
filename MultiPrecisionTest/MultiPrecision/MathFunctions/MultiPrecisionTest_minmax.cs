@@ -72,5 +72,31 @@ namespace MultiPrecisionTest.Functions {
                 }
             }
         }
+
+        [TestMethod]
+        public void ClampAdjacentAndInfiniteBoundsTest() {
+            MultiPrecision<Pow2.N4> min = -1.25, max = 1.5;
+            MultiPrecision<Pow2.N4> minusInfinity = MultiPrecision<Pow2.N4>.NegativeInfinity;
+            MultiPrecision<Pow2.N4> plusInfinity = MultiPrecision<Pow2.N4>.PositiveInfinity;
+            MultiPrecision<Pow2.N4> nextAfterMin = MultiPrecision<Pow2.N4>.BitIncrement(min);
+            MultiPrecision<Pow2.N4> previousBeforeMax = MultiPrecision<Pow2.N4>.BitDecrement(max);
+
+            Assert.AreEqual(min, MultiPrecision<Pow2.N4>.Clamp(MultiPrecision<Pow2.N4>.BitDecrement(min), min, max));
+            Assert.AreEqual(min, MultiPrecision<Pow2.N4>.Clamp(min, min, max));
+            Assert.AreEqual(nextAfterMin, MultiPrecision<Pow2.N4>.Clamp(nextAfterMin, min, max));
+            Assert.AreEqual(previousBeforeMax, MultiPrecision<Pow2.N4>.Clamp(previousBeforeMax, min, max));
+            Assert.AreEqual(max, MultiPrecision<Pow2.N4>.Clamp(max, min, max));
+            Assert.AreEqual(max, MultiPrecision<Pow2.N4>.Clamp(MultiPrecision<Pow2.N4>.BitIncrement(max), min, max));
+            Assert.AreEqual(min, MultiPrecision<Pow2.N4>.Clamp(minusInfinity, min, max));
+            Assert.AreEqual(max, MultiPrecision<Pow2.N4>.Clamp(plusInfinity, min, max));
+
+            MultiPrecision<Pow2.N4> plusZero = MultiPrecision<Pow2.N4>.PlusZero, minusZero = MultiPrecision<Pow2.N4>.MinusZero;
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Clamp(plusZero, minusInfinity, plusInfinity)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Clamp(minusZero, minusInfinity, plusInfinity)));
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Clamp(minusZero, plusZero, max)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Clamp(plusZero, min, minusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Clamp(minusZero, plusZero, plusZero)));
+        }
     }
 }
