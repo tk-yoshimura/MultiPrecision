@@ -164,5 +164,38 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(previous, MultiPrecision<Pow2.N4>.Pow10(MultiPrecision<Pow2.N4>.Ldexp(-stepBelowOne, -2)));
             Assert.AreEqual(secondPrevious, MultiPrecision<Pow2.N4>.Pow10(-stepBelowOne));
         }
+
+        [TestMethod]
+        public void Pow2TableAndResidualTest() {
+            CheckPow2TableAndResidual<Pow2.N4>(1);
+            CheckPow2TableAndResidual<Pow2.N8>(17);
+            CheckPow2TableAndResidual<Pow2.N32>(31);
+        }
+
+        private static void CheckPow2TableAndResidual<N>(int stride) where N : struct, IConstant {
+            MultiPrecision<N> halfStep = MultiPrecision<N>.Ldexp(1, -9);
+
+            for (int index = 0; index < 256; index += stride) {
+                MultiPrecision<N> node = MultiPrecision<N>.Ldexp(index, -8);
+                MultiPrecision<N> midpoint = node + halfStep;
+                foreach (MultiPrecision<N> x in new[] {
+                    node, MultiPrecision<N>.BitDecrement(midpoint), midpoint, MultiPrecision<N>.BitIncrement(midpoint),
+                }) {
+                    MultiPrecision<Plus4<N>> angle = x.Convert<Plus4<N>>() * MultiPrecision<Plus4<N>>.Ln2;
+                    MultiPrecision<Plus4<N>> sum = MultiPrecision<Plus4<N>>.One, term = sum;
+                    for (long k = 1; ; k++) {
+                        term = term * angle / k;
+                        MultiPrecision<Plus4<N>> next = sum + term;
+                        if (next == sum) {
+                            break;
+                        }
+                        sum = next;
+                    }
+
+                    Assert.AreEqual(sum.Convert<N>(), MultiPrecision<N>.Pow2(x), x.ToHexcode());
+                    Assert.AreEqual((1L / sum).Convert<N>(), MultiPrecision<N>.Pow2(-x), (-x).ToHexcode());
+                }
+            }
+        }
     }
 }

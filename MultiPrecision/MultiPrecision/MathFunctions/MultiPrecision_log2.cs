@@ -16,78 +16,28 @@
                 return x.Exponent;
             }
 
-            if (x > 0.75d && x < 1.25d) {
-                // The offset is exact here. Evaluating it directly avoids cancellation
-                // between the fractional logarithm and the integer exponent below one.
-                MultiPrecision<Plus1<N>> offset = (x - One).Convert<Plus1<N>>();
-                return (MultiPrecision<Plus1<N>>.Log1p(offset) / MultiPrecision<Plus1<N>>.Ln2).Convert<N>();
-            }
-
-            // Keep the fractional bits through recombination when the result has magnitude below one.
-            return x.Exponent is -1 or 0
-                ? MultiPrecision<Plus1<N>>.Log2FiniteCore(x.Convert<Plus1<N>>()).Convert<N>()
-                : Log2FiniteCore(x);
+            return MultiPrecision<Plus1<N>>.Log2Reduced(x.Convert<Plus1<N>>()).Convert<N>();
         }
 
-        private static MultiPrecision<N> Log2FiniteCore(MultiPrecision<N> x) {
-            BigUInt<Double<N>> v = new(x.mantissa.Value, offset: 0);
+        private static MultiPrecision<N> Log2Reduced(MultiPrecision<N> x) {
+            long exponent = x.Exponent;
+            MultiPrecision<N> normalized = new(Sign.Plus, 0, x.mantissa, round: false);
+            int index = Pow2Table.NearestLogIndex((double)normalized);
+            MultiPrecision<N> residual;
 
-            int sft;
-            for (sft = 0; sft < BigUInt<Double<N>>.Bits; sft++) {
-                v *= v;
-
-                if (v.Value[BigUInt<Double<N>>.Length - 1] > UIntUtil.UInt32Round) {
-                    v = BigUInt<Double<N>>.RightRoundBlockShift(v, Mantissa<N>.Length, enable_clone: false);
-                    break;
-                }
-                else {
-                    v = BigUInt<Double<N>>.RightRoundShift(v, Mantissa<N>.Bits - 1, enable_clone: false);
-
-                    if (v.Value[BigUInt<N>.Length] > 0) {
-                        v = BigUInt<Double<N>>.RightRoundShift(v, 1, enable_clone: false);
-                        break;
-                    }
-                }
+            if (index == 0) {
+                residual = normalized - 1L;
             }
-            if (sft == BigUInt<Double<N>>.Bits) {
-                return x.Exponent;
+            else if (index == Pow2Table.Size) {
+                residual = Ldexp(normalized, -1) - 1L;
+            }
+            else {
+                MultiPrecision<N> center = Pow2Table.Values[index].Value;
+                residual = (normalized - center) / center;
             }
 
-            UInt32[] mantissa = new UInt32[Mantissa<N>.Length];
-            UInt32 m = 1;
-
-            for (int i = mantissa.Length - 1; i >= 0; i--) {
-                for (int j = (i < mantissa.Length - 1) ? 0 : 1; j < UIntUtil.UInt32Bits; j++) {
-                    v *= v;
-                    m <<= 1;
-
-                    if (v.Value[BigUInt<Double<N>>.Length - 1] > UIntUtil.UInt32Round) {
-                        v = BigUInt<Double<N>>.RightRoundBlockShift(v, Mantissa<N>.Length, enable_clone: false);
-                        m |= 1u;
-                    }
-                    else {
-                        v = BigUInt<Double<N>>.RightRoundShift(v, Mantissa<N>.Bits - 1, enable_clone: false);
-
-                        if (v.Value[BigUInt<N>.Length] > 0) {
-                            v = BigUInt<Double<N>>.RightRoundShift(v, 1, enable_clone: false);
-                            m |= 1u;
-                        }
-                    }
-                }
-
-                mantissa[i] = m;
-                m = 0;
-            }
-
-            v *= v;
-            bool round = v.Value[BigUInt<Double<N>>.Length - 1] > UIntUtil.UInt32Round;
-
-            long intpart = x.Exponent;
-            MultiPrecision<N> decpart = new(Sign.Plus, -(Int64)sft - 1, new Mantissa<N>(mantissa, enable_clone: false), round);
-
-            MultiPrecision<N> y = intpart + decpart;
-
-            return y;
+            MultiPrecision<N> grid = Ldexp(exponent * Pow2Table.Size + index, -Pow2Table.Level);
+            return grid + Log1pSeries(residual) * LbE;
         }
     }
 }

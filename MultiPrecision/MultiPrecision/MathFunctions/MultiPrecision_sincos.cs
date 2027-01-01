@@ -1,21 +1,11 @@
 ﻿namespace MultiPrecision {
 
     public sealed partial class MultiPrecision<N> {
-        private const int sin_pi_table_level = 10;
-        private const int sin_pi_table_size = 1 << sin_pi_table_level;
-        private const int sin_pi_table_shift = sin_pi_table_level + 1;
+        public static MultiPrecision<N> Sin(MultiPrecision<N> x) => SinPi(x * RcpPi);
 
-        public static MultiPrecision<N> Sin(MultiPrecision<N> x) {
-            return SinPi(x * RcpPi);
-        }
+        public static MultiPrecision<N> Cos(MultiPrecision<N> x) => CosPi(x * RcpPi);
 
-        public static MultiPrecision<N> Cos(MultiPrecision<N> x) {
-            return CosPi(x * RcpPi);
-        }
-
-        public static MultiPrecision<N> Tan(MultiPrecision<N> x) {
-            return TanPi(x * RcpPi);
-        }
+        public static MultiPrecision<N> Tan(MultiPrecision<N> x) => TanPi(x * RcpPi);
 
         public static MultiPrecision<N> SinPi(MultiPrecision<N> x) {
             return EvaluateSinCosPi(x, sine: true, cosine: false).sin.Convert<N>();
@@ -40,20 +30,6 @@
             }
 
             return (sin / cos).Convert<N>();
-        }
-
-        internal static MultiPrecision<N> SinHalfPi(MultiPrecision<N> x) {
-            if (x.Exponent == Epsilon.Exponent) {
-                // Halving the input would underflow before multiplication by pi.
-                MultiPrecision<Plus1<N>> halfPi = MultiPrecision<Plus1<N>>.Ldexp(MultiPrecision<Plus1<N>>.Pi, -1);
-                return (x.Convert<Plus1<N>>() * halfPi).Convert<N>();
-            }
-
-            return SinPi(Ldexp(x, -1));
-        }
-
-        internal static MultiPrecision<N> CosHalfPi(MultiPrecision<N> x) {
-            return CosPi(Ldexp(x, -1));
         }
 
         private static (MultiPrecision<Plus1<N>> sin, MultiPrecision<Plus1<N>> cos) EvaluateSinCosPi(MultiPrecision<N> x, bool sine, bool cosine) {
@@ -85,18 +61,12 @@
                         MultiPrecision<Plus1<N>>.Zero);
             }
 
-            // The leading bits give floor(fraction * 2^12). Adding one before
-            // halving selects the nearest grid point, with ties rounded upward.
-            long exponent = fraction.Exponent;
-            int twiceIndex = exponent < -sin_pi_table_shift - 1
-                ? 0
-                : (int)(fraction.mantissa.MostSignificantDigits >> (UIntUtil.UInt64Bits - 2 - sin_pi_table_shift - (int)exponent));
-            int index = (twiceIndex + 1) >> 1;
-            MultiPrecision<N> residual = index == 0 ? fraction : fraction - Ldexp(index, -sin_pi_table_shift);
+            int index = SinPiTable.NearestIndex(fraction);
+            MultiPrecision<N> residual = index == 0 ? fraction : fraction - Ldexp(index, -SinPiTable.Shift);
             MultiPrecision<Plus1<N>> sinResult = null, cosResult = null;
 
             if (IsZero(residual)) {
-                (sinResult, cosResult) = (SinPiTable.Values[index], SinPiTable.Values[sin_pi_table_size - index]);
+                (sinResult, cosResult) = (SinPiTable.Values[index], SinPiTable.Values[SinPiTable.Size - index]);
             }
             else {
                 MultiPrecision<Plus1<N>> angle = residual.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.Pi;
@@ -105,11 +75,11 @@
                 if (index == 0) {
                     (sinResult, cosResult) = (sin, cos);
                 }
-                else if (index == sin_pi_table_size) {
+                else if (index == SinPiTable.Size) {
                     (sinResult, cosResult) = (cos, -sin);
                 }
                 else {
-                    MultiPrecision<Plus1<N>> sinCenter = SinPiTable.Values[index], cosCenter = SinPiTable.Values[sin_pi_table_size - index];
+                    MultiPrecision<Plus1<N>> sinCenter = SinPiTable.Values[index], cosCenter = SinPiTable.Values[SinPiTable.Size - index];
 
                     if (sine) {
                         sinResult = sinCenter * cos + cosCenter * sin;
@@ -167,7 +137,6 @@
         private static MultiPrecision<N> RoundPiResidualFactor(BigUInt<Double<N>> factor) {
             int leadingZeros = (int)factor.LeadingZeroCount;
             BigUInt<Double<N>> rounded = BigUInt<Double<N>>.RightRoundShift(factor, Bits - leadingZeros, enable_clone: false);
-
             if (rounded.Digits > Length) {
                 return One;
             }
@@ -176,26 +145,42 @@
         }
 
         private static class SinPiTable {
+            private const int Level = 10;
+            public const int Size = 1 << Level;
+            public const int Shift = Level + 1;
+
             public static readonly MultiPrecision<Plus1<N>>[] Values = Generate();
 
-            private static MultiPrecision<Plus1<N>>[] Generate() {
-                MultiPrecision<Plus2<N>>[] table = new MultiPrecision<Plus2<N>>[sin_pi_table_size + 1];
-                table[0] = MultiPrecision<Plus2<N>>.Zero;
-                table[sin_pi_table_size] = MultiPrecision<Plus2<N>>.One;
-                table[sin_pi_table_size / 2] = MultiPrecision<Plus2<N>>.Ldexp(MultiPrecision<Plus2<N>>.Sqrt2, -1);
+            public static int NearestIndex(MultiPrecision<N> fraction) {
+                long exponent = fraction.Exponent;
+                if (exponent < -Shift - 1) {
+                    return 0;
+                }
 
-                for (int stride = sin_pi_table_size / 2; stride > 1; stride >>= 1) {
+                // Keep the rounding bit of the scaled index. Midpoints round upward.
+                int shift = UIntUtil.UInt64Bits - 2 - Shift - (int)exponent;
+                int twiceIndex = (int)(fraction.mantissa.MostSignificantDigits >> shift);
+                return (twiceIndex + 1) >> 1;
+            }
+
+            private static MultiPrecision<Plus1<N>>[] Generate() {
+                MultiPrecision<Plus2<N>>[] table = new MultiPrecision<Plus2<N>>[Size + 1];
+                table[0] = MultiPrecision<Plus2<N>>.Zero;
+                table[Size] = MultiPrecision<Plus2<N>>.One;
+                table[Size / 2] = MultiPrecision<Plus2<N>>.Ldexp(MultiPrecision<Plus2<N>>.Sqrt2, -1);
+
+                for (int stride = Size / 2; stride > 1; stride >>= 1) {
                     int halfStride = stride >> 1;
                     MultiPrecision<Plus2<N>> cosHalf = MultiPrecision<Plus2<N>>.Sqrt(
-                        MultiPrecision<Plus2<N>>.Ldexp(1L + table[sin_pi_table_size - stride], -1));
+                        MultiPrecision<Plus2<N>>.Ldexp(1L + table[Size - stride], -1));
                     // This half-angle form avoids subtracting two values near one.
                     MultiPrecision<Plus2<N>> sinHalf = table[stride] / MultiPrecision<Plus2<N>>.Ldexp(cosHalf, 1);
                     table[halfStride] = sinHalf;
-                    table[sin_pi_table_size - halfStride] = cosHalf;
+                    table[Size - halfStride] = cosHalf;
 
-                    for (int i = stride + halfStride; i < sin_pi_table_size - halfStride; i += stride) {
+                    for (int i = stride + halfStride; i < Size - halfStride; i += stride) {
                         int center = i - halfStride;
-                        table[i] = table[center] * cosHalf + table[sin_pi_table_size - center] * sinHalf;
+                        table[i] = table[center] * cosHalf + table[Size - center] * sinHalf;
                     }
                 }
 

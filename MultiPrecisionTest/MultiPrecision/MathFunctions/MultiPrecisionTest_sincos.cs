@@ -1,4 +1,4 @@
-using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MultiPrecision;
 using System;
 using System.Collections.Generic;
@@ -6,19 +6,20 @@ using System.Collections.Generic;
 namespace MultiPrecisionTest.Functions {
     public partial class MultiPrecisionTest {
         [TestMethod]
-        public void CosHalfPiTest() {
-            foreach (MultiPrecision<Pow2.N8> x in TestTool.ShortRangeSet<Pow2.N8>()) {
+        public void CosPiKnownAnglesTest() {
+            foreach (MultiPrecision<Pow2.N8> sample in TestTool.ShortRangeSet<Pow2.N8>()) {
+                MultiPrecision<Pow2.N8> x = MultiPrecision<Pow2.N8>.Ldexp(sample, -1);
 
-                MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.CosHalfPi(x);
+                MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.CosPi(x);
 
                 Console.WriteLine(x);
                 Console.WriteLine(y);
 
-                TestTool.Tolerance(Math.Cos((double)x * Math.PI / 2), y, minerr: 1e-5, ignore_sign: true);
+                TestTool.Tolerance(Math.Cos((double)x * Math.PI), y, minerr: 1e-5, ignore_sign: true);
             }
 
-            for (int x = -31; x <= 31; x += 2) {
-                MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.CosHalfPi(x);
+            for (double x = -15.5; x <= 15.5; x++) {
+                MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.CosPi(x);
 
                 Assert.AreEqual(MultiPrecision<Pow2.N8>.Zero, y);
                 Assert.AreEqual(Sign.Plus, y.Sign);
@@ -26,70 +27,71 @@ namespace MultiPrecisionTest.Functions {
 
             Assert.IsTrue(MultiPrecision<Pow2.N8>.NearlyEqualBits(
                 MultiPrecision<Pow2.N8>.Sqrt2 / 2,
-                MultiPrecision<Pow2.N8>.CosHalfPi(MultiPrecision<Pow2.N8>.Div(1, 2)), 1));
+                MultiPrecision<Pow2.N8>.CosPi(0.25), 1));
 
             Assert.IsTrue(MultiPrecision<Pow2.N8>.NearlyEqualBits(
                 MultiPrecision<Pow2.N8>.Sqrt(3) / 2,
-                MultiPrecision<Pow2.N8>.CosHalfPi(MultiPrecision<Pow2.N8>.Div(1, 3)), 1));
+                MultiPrecision<Pow2.N8>.CosPi(MultiPrecision<Pow2.N8>.Div(1, 6)), 1));
 
             Assert.IsTrue(MultiPrecision<Pow2.N8>.NearlyEqualBits(
                 MultiPrecision<Pow2.N8>.Point5,
-                MultiPrecision<Pow2.N8>.CosHalfPi(MultiPrecision<Pow2.N8>.Div(2, 3)), 1));
+                MultiPrecision<Pow2.N8>.CosPi(MultiPrecision<Pow2.N8>.Div(1, 3)), 1));
 
             Assert.IsTrue(MultiPrecision<Pow2.N16>.NearlyEqualBits(
                 MultiPrecision<Pow2.N16>.Sqrt2 / 2,
-                MultiPrecision<Pow2.N16>.CosHalfPi(MultiPrecision<Pow2.N16>.Div(1, 2)), 1));
+                MultiPrecision<Pow2.N16>.CosPi(0.25), 1));
 
             Assert.IsTrue(MultiPrecision<Pow2.N16>.NearlyEqualBits(
                 MultiPrecision<Pow2.N16>.Sqrt(3) / 2,
-                MultiPrecision<Pow2.N16>.CosHalfPi(MultiPrecision<Pow2.N16>.Div(1, 3)), 1));
+                MultiPrecision<Pow2.N16>.CosPi(MultiPrecision<Pow2.N16>.Div(1, 6)), 1));
 
             Assert.IsTrue(MultiPrecision<Pow2.N16>.NearlyEqualBits(
                 MultiPrecision<Pow2.N16>.Point5,
-                MultiPrecision<Pow2.N16>.CosHalfPi(MultiPrecision<Pow2.N16>.Div(2, 3)), 1));
+                MultiPrecision<Pow2.N16>.CosPi(MultiPrecision<Pow2.N16>.Div(1, 3)), 1));
         }
 
         [TestMethod]
-        public void SinHalfPiTest() {
-            foreach (MultiPrecision<Pow2.N8> x in TestTool.ShortRangeSet<Pow2.N8>()) {
+        public void SinPiKnownAnglesTest() {
+            foreach (MultiPrecision<Pow2.N8> sample in TestTool.ShortRangeSet<Pow2.N8>()) {
+                MultiPrecision<Pow2.N8> x = MultiPrecision<Pow2.N8>.Ldexp(sample, -1);
 
-                MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.SinHalfPi(x);
+                MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.SinPi(x);
 
                 Console.WriteLine(x);
                 Console.WriteLine(y);
 
-                TestTool.Tolerance(Math.Sin((double)x * Math.PI / 2), y, minerr: 1e-5, ignore_sign: true);
+                TestTool.Tolerance(Math.Sin((double)x * Math.PI), y, minerr: 1e-5, ignore_sign: true);
             }
 
-            for (int x = -32; x <= 32; x += 2) {
-                MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.SinHalfPi(x);
+            for (int x = -16; x <= 16; x++) {
+                MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.SinPi(x);
 
                 Assert.AreEqual(MultiPrecision<Pow2.N8>.Zero, y);
             }
 
             Assert.IsTrue(MultiPrecision<Pow2.N8>.NearlyEqualBits(
                 MultiPrecision<Pow2.N8>.Sqrt2 / 2,
-                MultiPrecision<Pow2.N8>.SinHalfPi(MultiPrecision<Pow2.N8>.Div(1, 2)), 1));
+                MultiPrecision<Pow2.N8>.SinPi(0.25), 1));
 
             Assert.IsTrue(MultiPrecision<Pow2.N8>.NearlyEqualBits(
                 MultiPrecision<Pow2.N8>.Point5,
-                MultiPrecision<Pow2.N8>.SinHalfPi(MultiPrecision<Pow2.N8>.Div(1, 3)), 1));
+                MultiPrecision<Pow2.N8>.SinPi(MultiPrecision<Pow2.N8>.Div(1, 6)), 1));
 
             Assert.IsTrue(MultiPrecision<Pow2.N8>.NearlyEqualBits(
                 MultiPrecision<Pow2.N8>.Sqrt(3) / 2,
-                MultiPrecision<Pow2.N8>.SinHalfPi(MultiPrecision<Pow2.N8>.Div(2, 3)), 1));
+                MultiPrecision<Pow2.N8>.SinPi(MultiPrecision<Pow2.N8>.Div(1, 3)), 1));
 
             Assert.IsTrue(MultiPrecision<Pow2.N16>.NearlyEqualBits(
                 MultiPrecision<Pow2.N16>.Sqrt2 / 2,
-                MultiPrecision<Pow2.N16>.SinHalfPi(MultiPrecision<Pow2.N16>.Div(1, 2)), 1));
+                MultiPrecision<Pow2.N16>.SinPi(0.25), 1));
 
             Assert.IsTrue(MultiPrecision<Pow2.N16>.NearlyEqualBits(
                 MultiPrecision<Pow2.N16>.Point5,
-                MultiPrecision<Pow2.N16>.SinHalfPi(MultiPrecision<Pow2.N16>.Div(1, 3)), 1));
+                MultiPrecision<Pow2.N16>.SinPi(MultiPrecision<Pow2.N16>.Div(1, 6)), 1));
 
             Assert.IsTrue(MultiPrecision<Pow2.N16>.NearlyEqualBits(
                 MultiPrecision<Pow2.N16>.Sqrt(3) / 2,
-                MultiPrecision<Pow2.N16>.SinHalfPi(MultiPrecision<Pow2.N16>.Div(2, 3)), 1));
+                MultiPrecision<Pow2.N16>.SinPi(MultiPrecision<Pow2.N16>.Div(1, 3)), 1));
         }
 
         [TestMethod]
@@ -184,20 +186,18 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
-        public void CosHalfPiBorderTest() {
-            MultiPrecision<Pow2.N8> half_n8 = MultiPrecision<Pow2.N8>.Point5;
-
+        public void CosPiQuarterGridBorderTest() {
             MultiPrecision<Pow2.N8>[] borders_n8 = [
-                -4 - half_n8, -4, -3 - half_n8, -3, -2 - half_n8, -2, -1 - half_n8, -1, -0 - half_n8,
+                -2.25, -2, -1.75, -1.5, -1.25, -1, -0.75, -0.5, -0.25,
                 0,
-                0 + half_n8, 1, 1 + half_n8, 2, 2 + half_n8, 3, 3 + half_n8, 4, 4 + half_n8
+                0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25
             ];
 
             foreach (MultiPrecision<Pow2.N8> b in borders_n8) {
                 List<MultiPrecision<Pow2.N8>> ys = [];
 
                 foreach (MultiPrecision<Pow2.N8> x in TestTool.EnumerateNeighbor(b)) {
-                    MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.CosHalfPi(x);
+                    MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.CosPi(x);
 
                     Console.WriteLine(x);
                     Console.WriteLine(x.ToHexcode());
@@ -205,16 +205,16 @@ namespace MultiPrecisionTest.Functions {
                     Console.WriteLine(y.ToHexcode());
                     Console.Write("\n");
 
-                    TestTool.Tolerance(Math.Cos((double)x * Math.PI / 2), y, ignore_sign: true);
+                    TestTool.Tolerance(Math.Cos((double)x * Math.PI), y, ignore_sign: true);
 
                     ys.Add(y);
                 }
 
-                if (MultiPrecision<Pow2.N8>.Abs(b % 2) == 1) {
+                if (MultiPrecision<Pow2.N8>.Abs(b % 1) == 0.5) {
                     TestTool.SmoothnessSatisfied(ys, 1);
                     TestTool.MonotonicitySatisfied(ys);
                 }
-                else if (b % 2 == 0) {
+                else if (b % 1 == 0) {
                     TestTool.NearlyNeighbors(ys, 3);
                     TestTool.SmoothnessSatisfied(ys, 0.5);
                 }
@@ -227,19 +227,17 @@ namespace MultiPrecisionTest.Functions {
                 Console.Write("\n");
             }
 
-            MultiPrecision<Pow2.N16> half_n16 = MultiPrecision<Pow2.N16>.Point5;
-
             MultiPrecision<Pow2.N16>[] borders_n16 = [
-                -4 - half_n16, -4, -3 - half_n16, -3, -2 - half_n16, -2, -1 - half_n16, -1, -0 - half_n16,
+                -2.25, -2, -1.75, -1.5, -1.25, -1, -0.75, -0.5, -0.25,
                 0,
-                0 + half_n16, 1, 1 + half_n16, 2, 2 + half_n16, 3, 3 + half_n16, 4, 4 + half_n16
+                0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25
             ];
 
             foreach (MultiPrecision<Pow2.N16> b in borders_n16) {
                 List<MultiPrecision<Pow2.N16>> ys = [];
 
                 foreach (MultiPrecision<Pow2.N16> x in TestTool.EnumerateNeighbor(b)) {
-                    MultiPrecision<Pow2.N16> y = MultiPrecision<Pow2.N16>.CosHalfPi(x);
+                    MultiPrecision<Pow2.N16> y = MultiPrecision<Pow2.N16>.CosPi(x);
 
                     Console.WriteLine(x);
                     Console.WriteLine(x.ToHexcode());
@@ -247,16 +245,16 @@ namespace MultiPrecisionTest.Functions {
                     Console.WriteLine(y.ToHexcode());
                     Console.Write("\n");
 
-                    TestTool.Tolerance(Math.Cos((double)x * Math.PI / 2), y, ignore_sign: true);
+                    TestTool.Tolerance(Math.Cos((double)x * Math.PI), y, ignore_sign: true);
 
                     ys.Add(y);
                 }
 
-                if (MultiPrecision<Pow2.N16>.Abs(b % 2) == 1) {
+                if (MultiPrecision<Pow2.N16>.Abs(b % 1) == 0.5) {
                     TestTool.SmoothnessSatisfied(ys, 1);
                     TestTool.MonotonicitySatisfied(ys);
                 }
-                else if (b % 2 == 0) {
+                else if (b % 1 == 0) {
                     TestTool.NearlyNeighbors(ys, 3);
                     TestTool.SmoothnessSatisfied(ys, 0.5);
                 }
@@ -271,19 +269,17 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
-        public void CosHalfPiLargeValueTest() {
-            MultiPrecision<Pow2.N8> half = MultiPrecision<Pow2.N8>.Point5;
-
+        public void CosPiLargeArgumentTest() {
             MultiPrecision<Pow2.N8>[] borders = [
-                -65538, -65537 - half, -65537, -65536 - half, -65536, -65535 - half,
-                65535 + half, 65536, 65536 + half, 65537, 65537 + half, 65538
+                -32769, -32768.75, -32768.5, -32768.25, -32768, -32767.75,
+                32767.75, 32768, 32768.25, 32768.5, 32768.75, 32769
             ];
 
             foreach (MultiPrecision<Pow2.N8> b in borders) {
                 List<MultiPrecision<Pow2.N8>> ys = [];
 
                 foreach (MultiPrecision<Pow2.N8> x in TestTool.EnumerateNeighbor(b)) {
-                    MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.CosHalfPi(x);
+                    MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.CosPi(x);
 
                     Console.WriteLine(x);
                     Console.WriteLine(x.ToHexcode());
@@ -291,16 +287,16 @@ namespace MultiPrecisionTest.Functions {
                     Console.WriteLine(y.ToHexcode());
                     Console.Write("\n");
 
-                    TestTool.Tolerance(Math.Cos((double)x * Math.PI / 2), y, ignore_sign: true);
+                    TestTool.Tolerance(Math.Cos((double)x * Math.PI), y, ignore_sign: true);
 
                     ys.Add(y);
                 }
 
-                if (MultiPrecision<Pow2.N8>.Abs(b % 2) == 1) {
+                if (MultiPrecision<Pow2.N8>.Abs(b % 1) == 0.5) {
                     TestTool.SmoothnessSatisfied(ys, 0.5);
                     TestTool.MonotonicitySatisfied(ys);
                 }
-                else if (b % 2 == 0) {
+                else if (b % 1 == 0) {
                     TestTool.NearlyNeighbors(ys, 19);
                     TestTool.SmoothnessSatisfied(ys, 0.5);
                 }
@@ -315,35 +311,18 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
-        public void CosHalfPiUnnormalValueTest() {
-            MultiPrecision<Pow2.N8>[] vs = [
-                MultiPrecision<Pow2.N8>.NaN,
-                MultiPrecision<Pow2.N8>.PositiveInfinity,
-                MultiPrecision<Pow2.N8>.NegativeInfinity,
-            ];
-
-            foreach (MultiPrecision<Pow2.N8> v in vs) {
-                MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.CosHalfPi(v);
-
-                Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(y));
-            }
-        }
-
-        [TestMethod]
-        public void SinHalfPiBorderTest() {
-            MultiPrecision<Pow2.N8> half_n8 = MultiPrecision<Pow2.N8>.Point5;
-
+        public void SinPiQuarterGridBorderTest() {
             MultiPrecision<Pow2.N8>[] borders_n8 = [
-                -4 - half_n8, -4, -3 - half_n8, -3, -2 - half_n8, -2, -1 - half_n8, -1, -0 - half_n8,
+                -2.25, -2, -1.75, -1.5, -1.25, -1, -0.75, -0.5, -0.25,
                 0,
-                0 + half_n8, 1, 1 + half_n8, 2, 2 + half_n8, 3, 3 + half_n8, 4, 4 + half_n8
+                0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25
             ];
 
             foreach (MultiPrecision<Pow2.N8> b in borders_n8) {
                 List<MultiPrecision<Pow2.N8>> ys = [];
 
                 foreach (MultiPrecision<Pow2.N8> x in TestTool.EnumerateNeighbor(b)) {
-                    MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.SinHalfPi(x);
+                    MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.SinPi(x);
 
                     Console.WriteLine(x);
                     Console.WriteLine(x.ToHexcode());
@@ -351,16 +330,16 @@ namespace MultiPrecisionTest.Functions {
                     Console.WriteLine(y.ToHexcode());
                     Console.Write("\n");
 
-                    TestTool.Tolerance(Math.Sin((double)x * Math.PI / 2), y, ignore_sign: true);
+                    TestTool.Tolerance(Math.Sin((double)x * Math.PI), y, ignore_sign: true);
 
                     ys.Add(y);
                 }
 
-                if (b % 2 == 0) {
+                if (b % 1 == 0) {
                     TestTool.SmoothnessSatisfied(ys, 0.5);
                     TestTool.MonotonicitySatisfied(ys);
                 }
-                else if (MultiPrecision<Pow2.N8>.Abs(b % 2) == 1) {
+                else if (MultiPrecision<Pow2.N8>.Abs(b % 1) == 0.5) {
                     TestTool.NearlyNeighbors(ys, 3);
                     TestTool.SmoothnessSatisfied(ys, 1);
                 }
@@ -373,19 +352,17 @@ namespace MultiPrecisionTest.Functions {
                 Console.Write("\n");
             }
 
-            MultiPrecision<Pow2.N16> half_n16 = MultiPrecision<Pow2.N16>.Point5;
-
             MultiPrecision<Pow2.N16>[] borders_n16 = [
-                -4 - half_n16, -4, -3 - half_n16, -3, -2 - half_n16, -2, -1 - half_n16, -1, -0 - half_n16,
+                -2.25, -2, -1.75, -1.5, -1.25, -1, -0.75, -0.5, -0.25,
                 0,
-                0 + half_n16, 1, 1 + half_n16, 2, 2 + half_n16, 3, 3 + half_n16, 4, 4 + half_n16
+                0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25
             ];
 
             foreach (MultiPrecision<Pow2.N16> b in borders_n16) {
                 List<MultiPrecision<Pow2.N16>> ys = [];
 
                 foreach (MultiPrecision<Pow2.N16> x in TestTool.EnumerateNeighbor(b)) {
-                    MultiPrecision<Pow2.N16> y = MultiPrecision<Pow2.N16>.SinHalfPi(x);
+                    MultiPrecision<Pow2.N16> y = MultiPrecision<Pow2.N16>.SinPi(x);
 
                     Console.WriteLine(x);
                     Console.WriteLine(x.ToHexcode());
@@ -393,16 +370,16 @@ namespace MultiPrecisionTest.Functions {
                     Console.WriteLine(y.ToHexcode());
                     Console.Write("\n");
 
-                    TestTool.Tolerance(Math.Sin((double)x * Math.PI / 2), y, ignore_sign: true);
+                    TestTool.Tolerance(Math.Sin((double)x * Math.PI), y, ignore_sign: true);
 
                     ys.Add(y);
                 }
 
-                if (b % 2 == 0) {
+                if (b % 1 == 0) {
                     TestTool.SmoothnessSatisfied(ys, 0.5);
                     TestTool.MonotonicitySatisfied(ys);
                 }
-                else if (MultiPrecision<Pow2.N16>.Abs(b % 2) == 1) {
+                else if (MultiPrecision<Pow2.N16>.Abs(b % 1) == 0.5) {
                     TestTool.NearlyNeighbors(ys, 3);
                     TestTool.SmoothnessSatisfied(ys, 1);
                 }
@@ -417,19 +394,17 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
-        public void SinHalfPiLargeValueTest() {
-            MultiPrecision<Pow2.N8> half = MultiPrecision<Pow2.N8>.Point5;
-
+        public void SinPiLargeArgumentTest() {
             MultiPrecision<Pow2.N8>[] borders = [
-                -65538, -65537 - half, -65537, -65536 - half, -65536, -65535 - half,
-                65535 + half, 65536, 65536 + half, 65537, 65537 + half, 65538
+                -32769, -32768.75, -32768.5, -32768.25, -32768, -32767.75,
+                32767.75, 32768, 32768.25, 32768.5, 32768.75, 32769
             ];
 
             foreach (MultiPrecision<Pow2.N8> b in borders) {
                 List<MultiPrecision<Pow2.N8>> ys = [];
 
                 foreach (MultiPrecision<Pow2.N8> x in TestTool.EnumerateNeighbor(b)) {
-                    MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.SinHalfPi(x);
+                    MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.SinPi(x);
 
                     Console.WriteLine(x);
                     Console.WriteLine(x.ToHexcode());
@@ -437,16 +412,16 @@ namespace MultiPrecisionTest.Functions {
                     Console.WriteLine(y.ToHexcode());
                     Console.Write("\n");
 
-                    TestTool.Tolerance(Math.Sin((double)x * Math.PI / 2), y, ignore_sign: true);
+                    TestTool.Tolerance(Math.Sin((double)x * Math.PI), y, ignore_sign: true);
 
                     ys.Add(y);
                 }
 
-                if (b % 2 == 0) {
+                if (b % 1 == 0) {
                     TestTool.SmoothnessSatisfied(ys, 0.5);
                     TestTool.MonotonicitySatisfied(ys);
                 }
-                else if (MultiPrecision<Pow2.N8>.Abs(b % 2) == 1) {
+                else if (MultiPrecision<Pow2.N8>.Abs(b % 1) == 0.5) {
                     TestTool.NearlyNeighbors(ys, 19);
                     TestTool.SmoothnessSatisfied(ys, 0.5);
                 }
@@ -459,23 +434,6 @@ namespace MultiPrecisionTest.Functions {
                 Console.Write("\n");
             }
         }
-
-        [TestMethod]
-        public void SinHalfPiUnnormalValueTest() {
-            MultiPrecision<Pow2.N8>[] vs = [
-                MultiPrecision<Pow2.N8>.NaN,
-                MultiPrecision<Pow2.N8>.PositiveInfinity,
-                MultiPrecision<Pow2.N8>.NegativeInfinity,
-            ];
-
-            foreach (MultiPrecision<Pow2.N8> v in vs) {
-                MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.SinHalfPi(v);
-
-                Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(y));
-            }
-        }
-
-
 
         [TestMethod]
         public void TanPiBorderTest() {
@@ -617,8 +575,6 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(tinySine, MultiPrecision<Pow2.N8>.SinPi(epsilon));
             Assert.AreEqual(-tinySine, MultiPrecision<Pow2.N8>.SinPi(-epsilon));
             Assert.AreEqual(one, MultiPrecision<Pow2.N8>.CosPi(epsilon));
-            MultiPrecision<Pow2.N8> tinyHalfSine = (epsilon.Convert<Pow2.N16>() * (MultiPrecision<Pow2.N16>.Pi / 2)).Convert<Pow2.N8>();
-            Assert.AreEqual(tinyHalfSine, MultiPrecision<Pow2.N8>.SinHalfPi(epsilon));
 
             MultiPrecision<Pow2.N8> expectedBelow = ((half - belowHalf).Convert<Pow2.N16>() * MultiPrecision<Pow2.N16>.Pi).Convert<Pow2.N8>();
             MultiPrecision<Pow2.N8> expectedAbove = ((half - aboveHalf).Convert<Pow2.N16>() * MultiPrecision<Pow2.N16>.Pi).Convert<Pow2.N8>();

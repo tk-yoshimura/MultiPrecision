@@ -312,5 +312,45 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(largePower, MultiPrecision<Pow2.N4>.Pow(-baseValue, largeExponent));
             Assert.AreEqual(inversePower, MultiPrecision<Pow2.N4>.Pow(baseValue, -largeExponent));
         }
+
+        [TestMethod]
+        public void PowLongExponentAtGuardPrecisionCutoffTest() {
+            const long cutoff = 1L << 24;
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> delta = MultiPrecision<Pow2.N4>.Ldexp(1, -80);
+            MultiPrecision<Pow2.N4> linear = MultiPrecision<Pow2.N4>.Ldexp(1, -56);
+            MultiPrecision<Pow2.N4> quadratic = MultiPrecision<Pow2.N4>.Ldexp(1, -113);
+            MultiPrecision<Pow2.N4> baseValue = one + delta;
+
+            // At these exponents the quadratic coefficient can be rounded to 2^-113
+            // without changing the result, and the remaining terms are below half an ulp.
+            MultiPrecision<Pow2.N4> expected = one + linear + quadratic;
+            MultiPrecision<Pow2.N4> reciprocal = one - linear + quadratic;
+
+            foreach (long offset in new long[] { -1, 0, 1 }) {
+                long exponent = cutoff + offset;
+                Assert.AreEqual(expected + offset * delta, MultiPrecision<Pow2.N4>.Pow(baseValue, exponent));
+                Assert.AreEqual(reciprocal - offset * delta, MultiPrecision<Pow2.N4>.Pow(baseValue, -exponent));
+            }
+        }
+
+        [TestMethod]
+        public void PowSignedZeroAndInfinityWithRealIntegerExponentsTest() {
+            MultiPrecision<Pow2.N4> minusZero = MultiPrecision<Pow2.N4>.MinusZero;
+            MultiPrecision<Pow2.N4> minusInfinity = MultiPrecision<Pow2.N4>.NegativeInfinity;
+            MultiPrecision<Pow2.N4> plusInfinity = MultiPrecision<Pow2.N4>.PositiveInfinity;
+            MultiPrecision<Pow2.N4> even = 2, odd = 3;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(minusZero, even)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Pow(minusZero, odd)));
+            Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Pow(minusZero, -even));
+            Assert.AreEqual(minusInfinity, MultiPrecision<Pow2.N4>.Pow(minusZero, -odd));
+            Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Pow(minusInfinity, even));
+            Assert.AreEqual(minusInfinity, MultiPrecision<Pow2.N4>.Pow(minusInfinity, odd));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(minusInfinity, -even)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Pow(minusInfinity, -odd)));
+
+            //TODO CHECK 0059: Pow(-2, +Infinity) and Pow(-Infinity, 0.5) return NaN instead of +Infinity.
+        }
     }
 }

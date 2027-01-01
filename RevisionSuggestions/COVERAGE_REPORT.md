@@ -284,6 +284,16 @@ The focused Debug run passed 64 related tests for reciprocal, power, exponential
 
 A local Release microbenchmark used eight inputs, five timed samples per process, and the mean of two process medians. At 128 and 1,024 bits, `Rcp` fell from 4.99 to 1.01 and from 30.95 to 5.62 µs per call, respectively. For the sample mixing inputs inside and outside the guarded `Log2` interval, the times rose from 59.70 to 71.04 and from 484.33 to 506.66 µs per call. The raw timings are in `TestResults/issue-c-d-elementary/perf-final-*.log`.
 
+### Reciprocal endpoints and guard precision cutoffs
+
+| Functions | Added test cases |
+| --- | --- |
+| `Rcp` | The rounded reciprocal of the largest finite magnitude and its neighbor, and the transition from overflow at `Epsilon` to a finite reciprocal at its successor. Both signs are checked. [Adjacent finite range endpoints](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_rcp.cs#L136) |
+| `Pow` | Adjacent `long` exponent magnitudes around the switch from one guard word to four, with powers and reciprocals checked against the leading binomial terms. Separate assertions verify signed zero and infinity for odd and even integer-valued real exponents. [Guard precision cutoff](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L317), [signed zero and infinity](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L338) |
+| `Log2` | The powers of two at the outer bounds of the guarded interval `[0.5, 2)` and their immediate neighbors on either side. [Guard precision bounds](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_log2.cs#L192) |
+
+The focused Debug run passed all 31 related tests. The log is in `TestResults/reciprocal-and-power-boundaries/focused-tests.log`. The discrepancies for negative bases with infinite or fractional exponents are recorded in [issue 0059](0059_C_C_Pow_classify_negative_bases_at_exponent_boundaries.md).
+
 ## Full-suite baseline by function
 
 The table lists 397 function groups measured by `MultiPrecisionTest`. Counts are covered/total instrumented branch outcomes, summed across overloads. `N/A` means zero instrumented branch outcomes.

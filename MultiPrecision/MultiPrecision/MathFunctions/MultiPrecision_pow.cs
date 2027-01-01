@@ -11,6 +11,7 @@
                 return One;
             }
 
+            bool negativeResult = false;
             if (x.Sign == Sign.Minus) {
                 if (!IsInteger(y)) {
                     return NaN;
@@ -19,11 +20,13 @@
                     return Pow(x, (long)y);
                 }
 
-                MultiPrecision<N> magnitude = Pow(Abs(x), y);
-                return HasIntegerUnitsBit(y) ? -magnitude : magnitude;
+                negativeResult = HasIntegerUnitsBit(y);
+                x = Abs(x);
             }
 
-            return MultiPrecision<Plus1<N>>.Pow2Core<N>(y.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.Log2(x.Convert<Plus1<N>>()));
+            MultiPrecision<Plus1<N>> exponent = y.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.Log2(x.Convert<Plus1<N>>());
+            MultiPrecision<N> magnitude = MultiPrecision<Plus1<N>>.Pow2Core<N>(exponent);
+            return negativeResult ? -magnitude : magnitude;
         }
 
         public static MultiPrecision<N> Pow(MultiPrecision<N> x, long n) {

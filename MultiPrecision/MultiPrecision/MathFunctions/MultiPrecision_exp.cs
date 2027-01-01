@@ -9,7 +9,8 @@
                 return One + x;
             }
 
-            return MultiPrecision<Plus1<N>>.Pow2Core<N>(x.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.LbE);
+            MultiPrecision<Plus1<N>> exponent = x.Convert<Plus1<N>>() * MultiPrecision<Plus1<N>>.LbE;
+            return MultiPrecision<Plus1<N>>.Pow2Core<N>(exponent);
         }
 
         public static MultiPrecision<N> Expm1(MultiPrecision<N> x) {
@@ -20,22 +21,23 @@
                 return Exp(x) - 1;
             }
 
-            MultiPrecision<Plus1<N>> x_expand = x.Convert<Plus1<N>>();
-            MultiPrecision<Plus1<N>> z = x_expand;
-            MultiPrecision<Plus1<N>> y = MultiPrecision<Plus1<N>>.Zero;
+            MultiPrecision<Plus1<N>> argument = x.Convert<Plus1<N>>();
+            MultiPrecision<Plus1<N>> power = argument;
+            MultiPrecision<Plus1<N>> sum = MultiPrecision<Plus1<N>>.Zero;
 
-            foreach (MultiPrecision<Plus1<N>> t in MultiPrecision<Plus1<N>>.TaylorSequence.Skip(1)) {
-                MultiPrecision<Plus1<N>> dy = t * z;
-                y += dy;
+            var coefficients = MultiPrecision<Plus1<N>>.TaylorSequence;
+            for (int i = 1; i < coefficients.Count; i++) {
+                MultiPrecision<Plus1<N>> term = coefficients[i] * power;
+                sum += term;
 
-                if (MultiPrecision<Plus1<N>>.IsZero(dy) || y.Exponent - dy.Exponent > Bits) {
+                if (MultiPrecision<Plus1<N>>.IsZero(term) || sum.Exponent - term.Exponent > Bits) {
                     break;
                 }
 
-                z *= x_expand;
+                power *= argument;
             }
 
-            return y.Convert<N>();
+            return sum.Convert<N>();
         }
     }
 }

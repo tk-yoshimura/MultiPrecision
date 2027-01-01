@@ -34,7 +34,10 @@ namespace MultiPrecision {
                 );
             }
 
-            return (1 / MultiPrecision<Plus1<N>>.Log2(MultiPrecision<Plus1<N>>.E)).Convert<N>();
+            // ln(2) = 256 * log1p(2^(1/256) - 1). The table uses only roots and products.
+            MultiPrecision<Plus1<N>> offset = MultiPrecision<Plus1<N>>.Pow2Table.Values[1].Offset;
+            return MultiPrecision<Plus1<N>>.Ldexp(
+                MultiPrecision<Plus1<N>>.Log1pSeries(offset), Pow2Table.Level).Convert<N>();
         }
 
         private static MultiPrecision<N> GenerateLbE() {
@@ -46,7 +49,7 @@ namespace MultiPrecision {
                 );
             }
 
-            return Log2(E);
+            return (1L / MultiPrecision<Plus1<N>>.Ln2).Convert<N>();
         }
 
         private static partial class Consts {

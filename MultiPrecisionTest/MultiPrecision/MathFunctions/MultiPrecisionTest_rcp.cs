@@ -131,5 +131,27 @@ namespace MultiPrecisionTest.Functions {
                 Console.Write("\n");
             }
         }
+
+        [TestMethod]
+        public void RcpAtAdjacentFiniteRangeEndpointsTest() {
+            MultiPrecision<Pow2.N4> max = MultiPrecision<Pow2.N4>.MaxValue;
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            MultiPrecision<Pow2.N4> belowMax = MultiPrecision<Pow2.N4>.BitDecrement(max);
+            MultiPrecision<Pow2.N4> aboveEpsilon = MultiPrecision<Pow2.N4>.BitIncrement(epsilon);
+
+            // With u = 2^-Bits, the reciprocal of max is epsilon / (1 - u),
+            // just above the midpoint of the first two positive finite values.
+            Assert.AreEqual(aboveEpsilon, MultiPrecision<Pow2.N4>.Rcp(max));
+            Assert.AreEqual(-aboveEpsilon, MultiPrecision<Pow2.N4>.Rcp(-max));
+            Assert.AreEqual(aboveEpsilon, MultiPrecision<Pow2.N4>.Rcp(belowMax));
+            Assert.AreEqual(-aboveEpsilon, MultiPrecision<Pow2.N4>.Rcp(-belowMax));
+
+            // The reciprocal of aboveEpsilon has normalized significand 2 / (1 + 2u),
+            // which rounds to 2 - 4u at the largest finite exponent.
+            Assert.AreEqual(belowMax, MultiPrecision<Pow2.N4>.Rcp(aboveEpsilon));
+            Assert.AreEqual(-belowMax, MultiPrecision<Pow2.N4>.Rcp(-aboveEpsilon));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Rcp(epsilon)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(MultiPrecision<Pow2.N4>.Rcp(-epsilon)));
+        }
     }
 }

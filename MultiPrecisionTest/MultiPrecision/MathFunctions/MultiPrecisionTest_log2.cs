@@ -170,21 +170,67 @@ namespace MultiPrecisionTest.Functions {
             ];
 
             foreach (MultiPrecision<Pow2.N4> x in inputs) {
-                MultiPrecision<Pow2.N8> wide = x.Convert<Pow2.N8>();
-                MultiPrecision<Pow2.N8> z = (wide - 1) / (wide + 1), square = z * z;
-                MultiPrecision<Pow2.N8> power = z, sum = z;
-                for (long k = 3; ; k += 2) {
-                    power *= square;
-                    MultiPrecision<Pow2.N8> next = sum + power / k;
-                    if (next == sum) {
-                        break;
-                    }
-                    sum = next;
-                }
-
-                // ln(x) = 2 atanh((x - 1) / (x + 1)).
-                MultiPrecision<Pow2.N4> expected = (2L * sum / MultiPrecision<Pow2.N8>.Ln2).Convert<Pow2.N4>();
+                MultiPrecision<Pow2.N8> log = LogAtanhReference(x.Convert<Pow2.N8>());
+                MultiPrecision<Pow2.N4> expected = (log / MultiPrecision<Pow2.N8>.Ln2).Convert<Pow2.N4>();
                 Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Log2(x), x.ToHexcode());
+            }
+        }
+
+        [TestMethod]
+        public void Log2AtGuardPrecisionBoundsTest() {
+            MultiPrecision<Pow2.N4> half = MultiPrecision<Pow2.N4>.Point5, two = 2;
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One, minusOne = -one;
+            MultiPrecision<Pow2.N4> stepBelowOne = MultiPrecision<Pow2.N4>.Ldexp(1, -MultiPrecision<Pow2.N4>.Bits);
+
+            // The first-order change near a power of two is the relative input step divided by ln(2).
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitDecrement(minusOne), MultiPrecision<Pow2.N4>.Log2(MultiPrecision<Pow2.N4>.BitDecrement(half)));
+            Assert.AreEqual(minusOne, MultiPrecision<Pow2.N4>.Log2(half));
+            Assert.AreEqual(minusOne + 3L * stepBelowOne, MultiPrecision<Pow2.N4>.Log2(MultiPrecision<Pow2.N4>.BitIncrement(half)));
+
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitDecrement(one), MultiPrecision<Pow2.N4>.Log2(MultiPrecision<Pow2.N4>.BitDecrement(two)));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Log2(two));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitIncrement(one), MultiPrecision<Pow2.N4>.Log2(MultiPrecision<Pow2.N4>.BitIncrement(two)));
+        }
+
+        [TestMethod]
+        public void LogarithmsAtPow2TableBoundariesTest() {
+            CheckLogarithmTable<Pow2.N4>(1);
+            CheckLogarithmTable<Pow2.N8>(17);
+            CheckLogarithmTable<Pow2.N32>(31);
+        }
+
+        private static void CheckLogarithmTable<N>(int stride) where N : struct, IConstant {
+            MultiPrecision<Plus4<N>> ln2 = MultiPrecision<Plus4<N>>.Ln2;
+            // Use a displacement visible to the binary64 table selector on either side of a boundary.
+            MultiPrecision<N> displacement = MultiPrecision<N>.Ldexp(1, -47);
+
+            for (int index = 0; index < 256; index += stride) {
+                MultiPrecision<N> node = MultiPrecision<N>.Pow2(MultiPrecision<N>.Ldexp(index, -8));
+                MultiPrecision<N> boundary = MultiPrecision<N>.Pow2(MultiPrecision<N>.Ldexp(2 * index + 1, -9));
+                foreach (MultiPrecision<N> x in new[] { node, boundary - displacement, boundary, boundary + displacement }) {
+                    MultiPrecision<Plus4<N>> log = LogAtanhReference(x.Convert<Plus4<N>>());
+                    MultiPrecision<Plus4<N>> belowOneLog = log - ln2;
+                    MultiPrecision<N> belowOne = MultiPrecision<N>.Ldexp(x, -1);
+
+                    Assert.AreEqual((log / ln2).Convert<N>(), MultiPrecision<N>.Log2(x), x.ToHexcode());
+                    Assert.AreEqual((belowOneLog / ln2).Convert<N>(), MultiPrecision<N>.Log2(belowOne), belowOne.ToHexcode());
+                    Assert.AreEqual(log.Convert<N>(), MultiPrecision<N>.Log1p(x - 1L), x.ToHexcode());
+                    Assert.AreEqual(belowOneLog.Convert<N>(), MultiPrecision<N>.Log1p(belowOne - 1L), belowOne.ToHexcode());
+                }
+            }
+        }
+
+        private static MultiPrecision<N> LogAtanhReference<N>(MultiPrecision<N> x) where N : struct, IConstant {
+            // ln(x) = 2 atanh((x - 1) / (x + 1)).
+            MultiPrecision<N> z = (x - 1L) / (x + 1L), square = z * z;
+            MultiPrecision<N> power = z, sum = z;
+            for (long k = 3; ; k += 2) {
+                power *= square;
+                MultiPrecision<N> next = sum + power / k;
+                if (next == sum) {
+                    return 2L * sum;
+                }
+                sum = next;
             }
         }
     }
