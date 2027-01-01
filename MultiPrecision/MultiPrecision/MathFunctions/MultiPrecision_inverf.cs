@@ -66,13 +66,13 @@
 
             MultiPrecision<N> erf(MultiPrecision<N> z) {
                 return Erf(z) - x;
-            };
+            }
             (MultiPrecision<N>, MultiPrecision<N>) derf(MultiPrecision<N> z) {
                 MultiPrecision<N> d1 = Exp(-z * z) * s;
                 MultiPrecision<N> d2 = -2 * z * d1;
 
                 return (d1, d2);
-            };
+            }
 
             MultiPrecision<N> y = MultiPrecisionUtil.HalleyRootFinding(z0, erf, derf, break_overshoot: true);
 
@@ -98,13 +98,13 @@
 
             MultiPrecision<N> erfc(MultiPrecision<N> z) {
                 return Erfc(z) - x;
-            };
+            }
             (MultiPrecision<N>, MultiPrecision<N>) derfc(MultiPrecision<N> z) {
                 MultiPrecision<N> d1 = -Exp(-z * z) * s;
                 MultiPrecision<N> d2 = -2 * z * d1;
 
                 return (d1, d2);
-            };
+            }
 
             MultiPrecision<N> y = MultiPrecisionUtil.HalleyRootFinding(z0, erfc, derfc, break_overshoot: true);
 

@@ -56,7 +56,7 @@ namespace MultiPrecision {
 #if DEBUG
             checked {
 #endif
-                carry += u0.GetElement(0);
+            carry += u0.GetElement(0);
 #if DEBUG
             }
 #endif
@@ -79,7 +79,7 @@ namespace MultiPrecision {
 #if DEBUG
             checked {
 #endif
-                carry += u1.GetElement(0);
+            carry += u1.GetElement(0);
 #if DEBUG
             }
 #endif
@@ -104,7 +104,7 @@ namespace MultiPrecision {
 #if DEBUG
             checked {
 #endif
-                carry += u2.GetElement(0);
+            carry += u2.GetElement(0);
 #if DEBUG
             }
 #endif
@@ -131,7 +131,7 @@ namespace MultiPrecision {
 #if DEBUG
             checked {
 #endif
-                carry += u3.GetElement(0);
+            carry += u3.GetElement(0);
 #if DEBUG
             }
 #endif

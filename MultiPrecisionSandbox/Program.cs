@@ -7,7 +7,7 @@ namespace MultiPrecisionSandbox {
 
         static void Main() {
             MultiPrecision<Pow2.N16> x = MultiPrecision<Pow2.N16>.Ln2;
-            
+
             for (int i = 1; i < 16; i++) {
                 Console.WriteLine($"{ToFP256(x)},");
 

@@ -1,6 +1,4 @@
-﻿using System.Diagnostics;
-
-namespace MultiPrecision {
+﻿namespace MultiPrecision {
 
     public sealed partial class MultiPrecision<N> {
 

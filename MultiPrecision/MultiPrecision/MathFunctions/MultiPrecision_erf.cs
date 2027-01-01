@@ -1,6 +1,5 @@
 ﻿using MultiPrecision.Properties;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Numerics;
 
 namespace MultiPrecision {

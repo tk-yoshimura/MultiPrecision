@@ -1,5 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.Diagnostics;
 
 namespace MultiPrecision {
 
@@ -33,7 +32,7 @@ namespace MultiPrecision {
 
                 if (x.Sign == Sign.Plus) {
                     return Pi / 2 - w;
-                    }
+                }
                 else {
                     return w - Pi / 2;
                 }
