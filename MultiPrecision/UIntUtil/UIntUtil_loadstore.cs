@@ -8,7 +8,7 @@ namespace MultiPrecision {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static unsafe Vector256<UInt32> MaskLoad(UInt32* ptr, Vector256<UInt32> mask, UInt32* ptr0, int arr_length) {
 #if DEBUG
-            uint mask_bits = (uint)MoveMask(mask.AsSingle());
+            uint mask_bits = (uint)Avx.MoveMask(mask.AsSingle());
             uint mask_length = (mask_bits > 0) ? MM256UInt32s - Lzcnt.LeadingZeroCount(mask_bits << ShiftIDX3) : 0;
 
             Debug<AccessViolationException>.Assert(ptr >= ptr0 && ptr - ptr0 + mask_length <= arr_length);
@@ -60,7 +60,7 @@ namespace MultiPrecision {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static unsafe void MaskStore(UInt32* ptr, Vector256<UInt32> v0, Vector256<UInt32> mask, UInt32* ptr0, int arr_length) {
 #if DEBUG
-            uint mask_bits = (uint)MoveMask(mask.AsSingle());
+            uint mask_bits = (uint)Avx.MoveMask(mask.AsSingle());
             uint mask_length = (mask_bits > 0) ? MM256UInt32s - Lzcnt.LeadingZeroCount(mask_bits << ShiftIDX3) : 0;
 
             Debug<AccessViolationException>.Assert(ptr >= ptr0 && ptr - ptr0 + mask_length <= arr_length);

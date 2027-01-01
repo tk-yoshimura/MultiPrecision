@@ -11,7 +11,7 @@ Integer arithmetic coverage improvements are out of scope because that work is h
 1. Prioritize basic arithmetic and use the existing [coverage report](COVERAGE_REPORT.md) and source to choose reachable outcomes.
 2. Exercise reachable condition outcomes through existing entry points. For short-circuit expressions, check when later operands are evaluated or skipped. For numerical cutoffs, select inputs immediately below, at, and above the boundary where relevant.
 3. Verify results against the API contract or an independent reference. Choose precisions and tolerances appropriate to the function, and check signed zero, infinities, NaN, and exceptions where they distinguish behavior.
-4. Run only related tests without a coverage collector. Record the added cases and verification in [COVERAGE_REPORT.md](COVERAGE_REPORT.md). Run full suites or collect coverage again only when the user requests it.
+4. Run only related tests without a coverage collector. Record issue regression tests and verification in the corresponding issue file. Update the [coverage report](COVERAGE_REPORT.md) and its per-method data when the user requests a new project-wide measurement.
 
 ## Record and resolve findings
 
@@ -23,7 +23,7 @@ Integer arithmetic coverage improvements are out of scope because that work is h
 
 ## Measure coverage
 
-When the user requests coverage measurement, run these PowerShell commands from the repository root. The test projects reference built DLLs, so rebuild the library before building the test project. Set the filter to the functions under investigation. For a before-and-after comparison, keep the configuration, collector settings, source scope, and existing tests the same. Include the added cases in the follow-up and use `coverage-after` in the results path.
+When the user requests coverage measurement, run these PowerShell commands from the repository root. The test projects reference built DLLs, so rebuild the library before building the test project. Omit the filter for a project-wide measurement. For a focused measurement, set the filter to the functions under investigation. For a before-and-after comparison, keep the build configuration, collector settings, and source scope the same. Include the added cases in the follow-up and use `coverage-after` in the results path.
 
 ```powershell
 $coverletOptions = @(
