@@ -4,7 +4,7 @@
 
 The original reproduction at `Pow2.N4` returned zero for `Ldexp(One, 129) % 3` and threw `ArgumentException` for `Ldexp(One, 130) % 3`. The exact remainders are 2 and 1 respectively because powers of two alternate between 2 and 1 modulo 3. Both dividends and both expected results are representable. [Issue 0009]([Resolved]0009_B_C_Truncate_accept-finite-values-with-no-fractional-bits.md) subsequently removed that exception from truncation of large finite values.
 
-The [remainder operator](../MultiPrecision/MultiPrecision/Arithmetics/MultiPrecision_arithmetics.cs#L62) truncates a quotient that has already been rounded to the working precision, and then multiplies that integer by the divisor at the same precision. Either intermediate rounding can change the remainder.
+The original [remainder operator](../MultiPrecision/MultiPrecision/Arithmetics/MultiPrecision_arithmetics.cs#L54) truncated a quotient that had already been rounded to the working precision, then multiplied that integer by the divisor at the same precision. Either intermediate rounding could change the remainder.
 
 ## Source analysis for a quotient near three
 
@@ -31,4 +31,6 @@ Reduce the significands using the exponent gap and round the final remainder. Ad
 
 ## Resolution status
 
-Open. The large-quotient failures were reproduced on the original implementation. The cases near three were identified by source inspection and await runtime reproduction. Implementation and regression assertions are deferred.
+Resolved. The operator computes the remainder from the significands and their exponent difference using the existing fixed-width `BigUInt` operations. Large exponent differences are handled by successive squaring with intermediate reductions. The result retains the dividend's sign, including for zero.
+
+The focused MultiPrecisionTest run verified the cases near three, both reported large quotients, and the gap between the largest and smallest finite exponents. See [RemNeighborsOfDyadicMultipleTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L884) and [RemAtLargeNonDyadicQuotientsTest](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L940).

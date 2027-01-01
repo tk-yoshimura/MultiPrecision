@@ -60,6 +60,41 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void LogarithmsNearOneTest() {
+            CheckLogarithmsNearOne<Pow2.N4>();
+            CheckLogarithmsNearOne<Pow2.N8>();
+            CheckLogarithmsNearOne<Pow2.N32>();
+        }
+
+        private static void CheckLogarithmsNearOne<N>() where N : struct, IConstant {
+            MultiPrecision<N> one = MultiPrecision<N>.One;
+            MultiPrecision<N> smallOffset = MultiPrecision<N>.Ldexp(3, -32);
+            MultiPrecision<N>[] inputs = [
+                MultiPrecision<N>.BitDecrement(one), MultiPrecision<N>.BitIncrement(one),
+                one - smallOffset, one + smallOffset, 0.78125, 1.21875,
+            ];
+
+            foreach (MultiPrecision<N> x in inputs) {
+                MultiPrecision<Plus4<N>> offset = x.Convert<Plus4<N>>() - 1;
+                MultiPrecision<Plus4<N>> power = offset, log = offset;
+                for (long k = 2; ; k++) {
+                    power *= -offset;
+                    MultiPrecision<Plus4<N>> next = log + power / k;
+                    if (next == log) {
+                        break;
+                    }
+                    log = next;
+                }
+
+                MultiPrecision<Plus4<N>> log2 = log / MultiPrecision<Plus4<N>>.Ln2;
+                MultiPrecision<Plus4<N>> log10 = log2 * MultiPrecision<Plus4<N>>.Lg2;
+                Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(log.Convert<N>(), MultiPrecision<N>.Log(x), 1), $"Log: {x.ToHexcode()}");
+                Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(log2.Convert<N>(), MultiPrecision<N>.Log2(x), 1), $"Log2: {x.ToHexcode()}");
+                Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(log10.Convert<N>(), MultiPrecision<N>.Log10(x), 1), $"Log10: {x.ToHexcode()}");
+            }
+        }
+
+        [TestMethod]
         public void Log2MantissaCarryBoundaryTest() {
             MultiPrecision<Pow2.N4> center = MultiPrecision<Pow2.N8>.Sqrt(MultiPrecision<Pow2.N8>.Sqrt(8)).Convert<Pow2.N4>();
             MultiPrecision<Pow2.N4> expected = 0.75;

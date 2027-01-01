@@ -20,4 +20,4 @@ Retain the rounding information needed to compare an input against an exact bina
 
 ## Resolution status
 
-Open. Reproduced all three decimal cases on `Pow2.N4`. Implementation and regression assertions are deferred.
+Open. Reproduced all three decimal cases on `Pow2.N4`. The exact midpoint comparison using `BigInteger` is deferred under the current restriction. Both the digit count and decimal exponent can make the exact comparison exceed the existing fixed-width workspace.

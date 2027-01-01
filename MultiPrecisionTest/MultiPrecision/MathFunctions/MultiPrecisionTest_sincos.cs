@@ -546,12 +546,14 @@ namespace MultiPrecisionTest.Functions {
                     node, node + offGrid, midpoint, MultiPrecision<N>.BitDecrement(midpoint), MultiPrecision<N>.BitIncrement(midpoint),
                 }) {
                     MultiPrecision<Plus4<N>> wide = x.Convert<Plus4<N>>();
-                    MultiPrecision<N> expectedSin = PiSineTaylorReference(wide).Convert<N>();
-                    MultiPrecision<N> expectedCos = PiSineTaylorReference(MultiPrecision<Plus4<N>>.Point5 - wide).Convert<N>();
+                    MultiPrecision<Plus4<N>> sinReference = PiSineTaylorReference(wide);
+                    MultiPrecision<Plus4<N>> cosReference = PiSineTaylorReference(MultiPrecision<Plus4<N>>.Point5 - wide);
+                    MultiPrecision<N> expectedTan = (sinReference / cosReference).Convert<N>();
                     (MultiPrecision<N> sin, MultiPrecision<N> cos) = MultiPrecision<N>.SinCosPi(x);
 
-                    Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expectedSin, sin, 1), $"SinPi {MultiPrecision<N>.Bits} bits, {x.ToHexcode()}");
-                    Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expectedCos, cos, 1), $"CosPi {MultiPrecision<N>.Bits} bits, {x.ToHexcode()}");
+                    Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(sinReference.Convert<N>(), sin, 1), $"SinPi {MultiPrecision<N>.Bits} bits, {x.ToHexcode()}");
+                    Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(cosReference.Convert<N>(), cos, 1), $"CosPi {MultiPrecision<N>.Bits} bits, {x.ToHexcode()}");
+                    Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expectedTan, MultiPrecision<N>.TanPi(x), 1), $"TanPi {MultiPrecision<N>.Bits} bits, {x.ToHexcode()}");
                     Assert.AreEqual(sin, MultiPrecision<N>.SinPi(x));
                     Assert.AreEqual(cos, MultiPrecision<N>.CosPi(x));
                 }
@@ -624,6 +626,27 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(expectedAbove, MultiPrecision<Pow2.N8>.CosPi(aboveHalf));
             Assert.AreEqual(one, MultiPrecision<Pow2.N8>.SinPi(belowHalf));
             Assert.AreEqual(one, MultiPrecision<Pow2.N8>.SinPi(aboveHalf));
+        }
+
+        [TestMethod]
+        public void TanPiIntegerAndHalfIntegerSignsTest() {
+            MultiPrecision<Pow2.N4> max = MultiPrecision<Pow2.N4>.MaxValue;
+            foreach (MultiPrecision<Pow2.N4> x in new[] { MultiPrecision<Pow2.N4>.PlusZero, 1, 2, max }) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.TanPi(x)));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.TanPi(-x)));
+            }
+
+            MultiPrecision<Pow2.N4>[] poles = [0.5, 1.5, 2.5];
+            foreach (MultiPrecision<Pow2.N4> pole in poles) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.TanPi(pole)));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(MultiPrecision<Pow2.N4>.TanPi(-pole)));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.TanPi(MultiPrecision<Pow2.N4>.BitDecrement(pole)) > 0);
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.TanPi(MultiPrecision<Pow2.N4>.BitIncrement(pole)) < 0);
+            }
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.TanPi(MultiPrecision<Pow2.N4>.NaN)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.TanPi(MultiPrecision<Pow2.N4>.PositiveInfinity)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.TanPi(MultiPrecision<Pow2.N4>.NegativeInfinity)));
         }
 
         [TestMethod]

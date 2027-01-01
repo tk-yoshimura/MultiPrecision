@@ -60,10 +60,40 @@
                 return a;
             }
 
-            MultiPrecision<N> c = Truncate(a / b) * b;
-            MultiPrecision<N> remainder = a - c;
+            long shift = a.Exponent - b.Exponent;
+            if (shift < 0 || (shift == 0 && a.mantissa < b.mantissa)) {
+                return a;
+            }
 
-            return IsZero(remainder) ? CopySign(Zero, a) : remainder;
+            BigUInt<N> dividend = new(a.Mantissa), divisor = new(b.Mantissa);
+            BigUInt<N> remainder;
+
+            if (shift <= Bits) {
+                remainder = BigUInt<N>.Rem(dividend.Convert<Double<N>>() << (int)shift, divisor);
+            }
+            else if (b.mantissa == Mantissa<N>.One) {
+                return CopySign(Zero, a);
+            }
+            else {
+                // Reduce the scaled significand without materializing the exponent gap.
+                remainder = dividend % divisor;
+                BigUInt<N> power = 2u;
+                for (; shift > 0 && !remainder.IsZero; shift >>= 1) {
+                    if ((shift & 1) != 0) {
+                        remainder = BigUInt<N>.Rem(BigUInt<N>.Mul<Double<N>>(remainder, power), divisor);
+                    }
+                    if (shift > 1) {
+                        power = BigUInt<N>.Rem(BigUInt<N>.Mul<Double<N>>(power, power), divisor);
+                    }
+                }
+            }
+
+            if (remainder.IsZero) {
+                return CopySign(Zero, a);
+            }
+
+            int leadingZeros = (int)remainder.LeadingZeroCount;
+            return new MultiPrecision<N>(a.Sign, b.Exponent - leadingZeros, new Mantissa<N>(remainder << leadingZeros), round: false);
         }
 
         public static MultiPrecision<N> operator +(MultiPrecision<N> x) {

@@ -3,13 +3,22 @@
     public sealed partial class MultiPrecision<N> {
 
         public static MultiPrecision<N> Pow(MultiPrecision<N> x, MultiPrecision<N> y) {
-            if (x.Sign == Sign.Minus) {
-                return NaN;
-            }
-
             if (IsZero(y)) {
                 return IsNaN(x) ? NaN : 1;
             }
+
+            if (x.Sign == Sign.Minus) {
+                if (!IsInteger(y)) {
+                    return NaN;
+                }
+                if (y.Exponent < 63 || y == long.MinValue) {
+                    return Pow(x, (long)y);
+                }
+
+                MultiPrecision<N> magnitude = Pow(Abs(x), y);
+                return HasIntegerUnitsBit(y) ? -magnitude : magnitude;
+            }
+
             if (IsInfinity(y) && x == One) {
                 return One;
             }

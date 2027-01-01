@@ -902,8 +902,15 @@ namespace MultiPrecisionTest.Arithmetics {
                 }
             }
 
-            //TODO CHECK 0002: With divisor BitIncrement(One), the next two values above 3
-            // should have remainders One and 2^(1-Bits), respectively.
+            MultiPrecision<N4> justAboveOne = MultiPrecision<N4>.BitIncrement(MultiPrecision<N4>.One);
+            MultiPrecision<N4> justAboveThree = MultiPrecision<N4>.BitIncrement(3);
+            MultiPrecision<N4> secondAboveThree = MultiPrecision<N4>.BitIncrement(justAboveThree);
+            MultiPrecision<N4> unit = MultiPrecision<N4>.Ldexp(1, 1 - bits);
+
+            Assert.AreEqual(MultiPrecision<N4>.One, justAboveThree % justAboveOne);
+            Assert.AreEqual(-MultiPrecision<N4>.One, -justAboveThree % -justAboveOne);
+            Assert.AreEqual(unit, secondAboveThree % -justAboveOne);
+            Assert.AreEqual(-unit, -secondAboveThree % justAboveOne);
         }
 
         [TestMethod]
@@ -927,6 +934,25 @@ namespace MultiPrecisionTest.Arithmetics {
             Assert.IsTrue(MultiPrecision<N4>.IsMinusZero(-large % -divisor));
             Assert.AreEqual(epsilon, epsilon % -max);
             Assert.AreEqual(-epsilon, -epsilon % max);
+        }
+
+        [TestMethod]
+        public void RemAtLargeNonDyadicQuotientsTest() {
+            int bits = MultiPrecision<N4>.Bits;
+            foreach (int exponent in new[] { bits + 1, bits + 2, 10_001 }) {
+                MultiPrecision<N4> dividend = MultiPrecision<N4>.Ldexp(1, exponent);
+                MultiPrecision<N4> expected = (exponent & 1) == 0 ? 1 : 2;
+                Assert.AreEqual(expected, dividend % 3);
+                Assert.AreEqual(-expected, -dividend % -3);
+            }
+
+            MultiPrecision<N4> epsilon = MultiPrecision<N4>.Epsilon;
+            long largestExponent = MultiPrecision<N4>.MaxValue.Exponent;
+            MultiPrecision<N4> largestPower = MultiPrecision<N4>.Ldexp(1, largestExponent);
+            long gap = largestExponent - epsilon.Exponent;
+            MultiPrecision<N4> extremeRemainder = (gap & 1) == 0 ? epsilon : 2 * epsilon;
+            Assert.AreEqual(extremeRemainder, largestPower % (3 * epsilon));
+            Assert.AreEqual(-extremeRemainder, -largestPower % (3 * epsilon));
         }
 
         [TestMethod]

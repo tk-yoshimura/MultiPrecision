@@ -6,7 +6,7 @@ At `Pow2.N4`, let `x = BitDecrement(One)`, so `x = 1 - 2^-128` exactly. `Log2(x)
 
 `Log(x)` and `Log10(x)` also lose accuracy. For the same input, `Log(x)` is about `-2.938735877188761e-39` and `Log10(x)` is about `-1.276276775234191e-39`. Their references from the same expansion are about `-2.938735877055719e-39` and `-1.276276775176412e-39`.
 
-[Log2](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_log2.cs#L71) rounds the logarithm's fractional part near one before adding the integer part of -1. That addition cancels the leading bits. [Log](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_log.cs#L5) and [Log10](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_log10.cs#L5) use the same calculation at a slightly wider precision.
+The original [Log2](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_log2.cs#L5) rounded the logarithm's fractional part near one before adding the integer part of -1. That addition canceled the leading bits. [Log](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_log.cs#L5) and [Log10](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_log10.cs#L5) use the same calculation at a slightly wider precision.
 
 ## Issue level B
 
@@ -22,4 +22,6 @@ Evaluate logarithms close to one from the exact offset from one. Compare both ne
 
 ## Resolution status
 
-Open. Reproduced all three inaccurate results on `Pow2.N4`. Implementation and regression assertions are deferred.
+Resolved. Log2 evaluates the exact offset from one with the existing Log1p series and converts to base two at guard precision. Log and Log10 benefit through their calls to Log2.
+
+The focused MultiPrecisionTest run compared all three logarithms against an independent wider Taylor series at the representable neighbors of one and additional inputs on both sides. See [LogarithmsNearOneTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_log2.cs#L63).

@@ -92,6 +92,29 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void PowNegativeBaseWithRealIntegerExponentTest() {
+            MultiPrecision<Pow2.N4> minusTwo = -2, minusOne = -1;
+            MultiPrecision<Pow2.N4> zero = MultiPrecision<Pow2.N4>.PlusZero;
+            MultiPrecision<Pow2.N4> minusZero = MultiPrecision<Pow2.N4>.MinusZero;
+
+            foreach (long n in new long[] { -3, -2, 0, 2, 3, long.MinValue, long.MaxValue }) {
+                Assert.AreEqual(MultiPrecision<Pow2.N4>.Pow(minusTwo, n),
+                                MultiPrecision<Pow2.N4>.Pow(minusTwo, (MultiPrecision<Pow2.N4>)n));
+            }
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.One, MultiPrecision<Pow2.N4>.Pow(minusZero, zero));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Pow(minusZero, (MultiPrecision<Pow2.N4>)3)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(MultiPrecision<Pow2.N4>.Pow(minusZero, (MultiPrecision<Pow2.N4>)(-3))));
+
+            MultiPrecision<Pow2.N4> wideEven = MultiPrecision<Pow2.N4>.Ldexp(1, 63);
+            MultiPrecision<Pow2.N4> wideOdd = wideEven + 1;
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.One, MultiPrecision<Pow2.N4>.Pow(minusOne, wideEven));
+            Assert.AreEqual(minusOne, MultiPrecision<Pow2.N4>.Pow(minusOne, wideOdd));
+            Assert.AreEqual(minusOne, MultiPrecision<Pow2.N4>.Pow(minusOne, -wideOdd));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(MultiPrecision<Pow2.N4>.Pow(minusTwo, wideOdd)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Pow(minusTwo, -wideOdd)));
+        }
+
+        [TestMethod]
         public void PowIntegerPowerOfTwoLimitsTest() {
             MultiPrecision<Pow2.N4> two = 2, half = MultiPrecision<Pow2.N4>.Point5;
             MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;

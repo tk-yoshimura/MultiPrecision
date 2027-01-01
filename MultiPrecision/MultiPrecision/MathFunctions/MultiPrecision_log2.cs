@@ -16,6 +16,13 @@
                 return x.Exponent;
             }
 
+            if (x > 0.75d && x < 1.25d) {
+                // The offset is exact here. Evaluating it directly avoids cancellation
+                // between the fractional logarithm and the integer exponent below one.
+                MultiPrecision<Plus1<N>> offset = (x - One).Convert<Plus1<N>>();
+                return (MultiPrecision<Plus1<N>>.Log1p(offset) / MultiPrecision<Plus1<N>>.Ln2).Convert<N>();
+            }
+
             BigUInt<Double<N>> v = new(x.mantissa.Value, offset: 0);
 
             int sft;

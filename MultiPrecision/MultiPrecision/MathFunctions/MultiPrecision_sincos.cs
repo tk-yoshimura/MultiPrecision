@@ -18,36 +18,28 @@
         }
 
         public static MultiPrecision<N> SinPi(MultiPrecision<N> x) {
-            return EvaluateSinCosPi(x, sine: true, cosine: false).sin;
+            return EvaluateSinCosPi(x, sine: true, cosine: false).sin.Convert<N>();
         }
 
         public static MultiPrecision<N> CosPi(MultiPrecision<N> x) {
-            return EvaluateSinCosPi(x, sine: false, cosine: true).cos;
+            return EvaluateSinCosPi(x, sine: false, cosine: true).cos.Convert<N>();
         }
 
         public static (MultiPrecision<N> SinPi, MultiPrecision<N> CosPi) SinCosPi(MultiPrecision<N> x) {
-            return EvaluateSinCosPi(x, sine: true, cosine: true);
+            (MultiPrecision<Plus1<N>> sin, MultiPrecision<Plus1<N>> cos) = EvaluateSinCosPi(x, sine: true, cosine: true);
+            return (sin.Convert<N>(), cos.Convert<N>());
         }
 
         public static MultiPrecision<N> TanPi(MultiPrecision<N> x) {
-            if (x.Sign == Sign.Minus) {
-                return -TanPi(Abs(x));
+            (MultiPrecision<Plus1<N>> sin, MultiPrecision<Plus1<N>> cos) = EvaluateSinCosPi(x, sine: true, cosine: true);
+            if (MultiPrecision<Plus1<N>>.IsZero(sin)) {
+                return CopySign(Zero, x);
+            }
+            if (MultiPrecision<Plus1<N>>.IsZero(cos)) {
+                return CopySign(PositiveInfinity, x);
             }
 
-            MultiPrecision<N> s = x - Floor(x);
-
-            if (s <= 0.25d) {
-                MultiPrecision<N> sn = SinPi(s), cn = Sqrt(1 - sn * sn);
-                return sn / cn;
-            }
-            else if (s <= 0.75d) {
-                MultiPrecision<N> cn = CosPi(s), sn = Sqrt(1 - cn * cn);
-                return sn / cn;
-            }
-            else {
-                MultiPrecision<N> sn = SinPi(s), cn = -Sqrt(1 - sn * sn);
-                return sn / cn;
-            }
+            return (sin / cos).Convert<N>();
         }
 
         internal static MultiPrecision<N> SinHalfPi(MultiPrecision<N> x) {
@@ -64,9 +56,9 @@
             return CosPi(Ldexp(x, -1));
         }
 
-        private static (MultiPrecision<N> sin, MultiPrecision<N> cos) EvaluateSinCosPi(MultiPrecision<N> x, bool sine, bool cosine) {
+        private static (MultiPrecision<Plus1<N>> sin, MultiPrecision<Plus1<N>> cos) EvaluateSinCosPi(MultiPrecision<N> x, bool sine, bool cosine) {
             if (!IsFinite(x)) {
-                return (NaN, NaN);
+                return (MultiPrecision<Plus1<N>>.NaN, MultiPrecision<Plus1<N>>.NaN);
             }
 
             bool negativeInput = x.Sign == Sign.Minus;
@@ -79,7 +71,8 @@
             }
 
             if (IsZero(fraction)) {
-                return (negativeInput ? MinusZero : Zero, odd ? MinusOne : One);
+                return (negativeInput ? MultiPrecision<Plus1<N>>.MinusZero : MultiPrecision<Plus1<N>>.Zero,
+                        odd ? MultiPrecision<Plus1<N>>.MinusOne : MultiPrecision<Plus1<N>>.One);
             }
 
             bool negativeSin = negativeInput ^ odd, negativeCos = odd;
@@ -88,7 +81,8 @@
                 negativeCos = !negativeCos;
             }
             if (fraction == Point5) {
-                return (negativeSin ? MinusOne : One, Zero);
+                return (negativeSin ? MultiPrecision<Plus1<N>>.MinusOne : MultiPrecision<Plus1<N>>.One,
+                        MultiPrecision<Plus1<N>>.Zero);
             }
 
             // The leading bits give floor(fraction * 2^12). Adding one before
@@ -126,9 +120,7 @@
                 }
             }
 
-            MultiPrecision<N> roundedSin = sine ? sinResult.Convert<N>() : null;
-            MultiPrecision<N> roundedCos = cosine ? cosResult.Convert<N>() : null;
-            return (sine && negativeSin ? -roundedSin : roundedSin, cosine && negativeCos ? -roundedCos : roundedCos);
+            return (sine && negativeSin ? -sinResult : sinResult, cosine && negativeCos ? -cosResult : cosResult);
         }
 
         private static (MultiPrecision<N> sin, MultiPrecision<N> cos) SinCosPiResidual(MultiPrecision<N> angle) {

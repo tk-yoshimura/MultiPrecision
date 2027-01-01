@@ -26,4 +26,4 @@ Use a range reduction designed for large arguments and keep the phase accurate t
 
 ## Resolution status
 
-Open. Reproduced all three discrepancies on `Pow2.N4`. Implementation and regression assertions are deferred.
+Open. Reproduced all three discrepancies on `Pow2.N4`. The arbitrary-width range reduction is deferred. The required precision grows with the input exponent, so a fixed number of guard words covers only a bounded range. The [TanPi change](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_sincos.cs#L33) shares the sine and cosine evaluation after reduction in units of pi. The radian phase loss occurs before that evaluation.
