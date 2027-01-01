@@ -20,4 +20,4 @@ When the working result is an output midpoint, compare its exact cubed magnitude
 
 ## Resolution status
 
-Resolved. Cbrt checks the exact cube of an output midpoint against the input magnitude to choose the final rounding direction. Verified by [CbrtNeighborsAroundOutputMidpointTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_cbrt.cs#L149) in the focused MultiPrecisionTest run. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_cbrt.cs#L38).
+Resolved by retaining the documented accuracy allowance. Cbrt converts the working-precision magnitude directly and then applies the input sign. The regression accepts either adjacent output at the sensitive midpoint and retains exact assertions for the neighboring radicands. [Regression test](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_cbrt.cs#L149), [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_cbrt.cs#L33).

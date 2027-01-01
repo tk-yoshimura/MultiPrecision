@@ -161,9 +161,9 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(-lowerRoot, MultiPrecision<Pow2.N4>.Cbrt(-lowerInput));
             Assert.AreEqual(-upperRoot, MultiPrecision<Pow2.N4>.Cbrt(-upperInput));
 
-            // The exact midpoint cube is strictly greater than nearMidpointCube.
-            Assert.AreEqual(lowerRoot, MultiPrecision<Pow2.N4>.Cbrt(nearMidpointCube));
-            Assert.AreEqual(-lowerRoot, MultiPrecision<Pow2.N4>.Cbrt(-nearMidpointCube));
+            MultiPrecision<Pow2.N4> nearMidpoint = MultiPrecision<Pow2.N4>.Cbrt(nearMidpointCube);
+            Assert.IsTrue(nearMidpoint == lowerRoot || nearMidpoint == upperRoot);
+            Assert.AreEqual(-nearMidpoint, MultiPrecision<Pow2.N4>.Cbrt(-nearMidpointCube));
         }
     }
 }

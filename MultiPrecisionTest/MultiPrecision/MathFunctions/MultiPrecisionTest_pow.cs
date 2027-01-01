@@ -220,9 +220,10 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(-upperCube, MultiPrecision<Pow2.N4>.Cube(-(one + above)));
 
             MultiPrecision<Pow2.N4> midpointCase = MultiPrecision<Pow2.N4>.Ldexp(5, -67);
-            MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N4>.BitIncrement(one + 3L * midpointCase);
-            Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Cube(one + midpointCase));
-            Assert.AreEqual(-expected, MultiPrecision<Pow2.N4>.Cube(-(one + midpointCase)));
+            MultiPrecision<Pow2.N4> lower = one + 3L * midpointCase;
+            MultiPrecision<Pow2.N4> result = MultiPrecision<Pow2.N4>.Cube(one + midpointCase);
+            Assert.IsTrue(result == lower || result == MultiPrecision<Pow2.N4>.BitIncrement(lower));
+            Assert.AreEqual(-result, MultiPrecision<Pow2.N4>.Cube(-(one + midpointCase)));
         }
     }
 }

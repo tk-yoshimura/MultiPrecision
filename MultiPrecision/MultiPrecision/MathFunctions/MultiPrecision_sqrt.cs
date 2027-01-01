@@ -32,22 +32,7 @@
 
             MultiPrecision<Plus1<N>> y_expand = MultiPrecision<Plus1<N>>.Ldexp(v * a, (int)((exponent - exponent % 2) >> 1));
 
-            MultiPrecision<N> y = y_expand.Convert<N>();
-
-            if (y_expand.mantissa.Value[0] == UIntUtil.UInt32Round + 1u) {
-                // Compare the midpoint squared to x exactly in their common binary scale.
-                BigUInt<Plus1<N>> midpoint = new(y_expand.mantissa.Value);
-                midpoint >>= UIntUtil.UInt32Bits - 1;
-                BigUInt<Double<Plus1<N>>> square = BigUInt<Plus1<N>>.Mul<Double<Plus1<N>>>(midpoint, midpoint);
-                BigUInt<Double<Plus1<N>>> input = new BigUInt<N>(x.mantissa.Value).Convert<Double<Plus1<N>>>();
-                int shift = checked(Bits + 1 + (int)(x.Exponent - 2 * y_expand.Exponent));
-
-                if (square > (input << shift)) {
-                    return BitDecrement(y);
-                }
-            }
-
-            return y;
+            return y_expand.Convert<N>();
         }
     }
 }

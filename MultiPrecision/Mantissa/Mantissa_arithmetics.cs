@@ -132,18 +132,6 @@
             return Adjust(ret, sft, exponent);
         }
 
-        public static (Mantissa<N> v, int exponent) Cube(Mantissa<N> value) {
-            BigUInt<Triple<N>> product = CubeSignificand(value.value);
-            int leadingZeros = (int)product.LeadingZeroCount;
-
-            return Adjust(product, 2 * Bits - leadingZeros, 2 - leadingZeros);
-        }
-
-        internal static BigUInt<Triple<N>> CubeSignificand(BigUInt<N> value) {
-            BigUInt<Double<N>> square = BigUInt<N>.Mul<Double<N>>(value, value);
-            return square.Convert<Triple<N>>() * value.Convert<Triple<N>>();
-        }
-
         public static (Mantissa<N> v, int exponent) Div(Mantissa<N> v1, Mantissa<N> v2) {
             (BigUInt<Double<N>> ret, BigUInt<N> remainder) = BigUInt<N>.DivRem(
                 v1.value.Convert<Double<N>>(offset: Length),

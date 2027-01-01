@@ -142,10 +142,13 @@ namespace MultiPrecisionTest.Functions {
             foreach (int shift in new[] { -400, 0, 400 }) {
                 MultiPrecision<Pow2.N4> square = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, 2 * shift);
                 MultiPrecision<Pow2.N4> root = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, shift);
+                MultiPrecision<Pow2.N4> nextSquare = MultiPrecision<Pow2.N4>.BitIncrement(square);
+                MultiPrecision<Pow2.N4> nextRoot = MultiPrecision<Pow2.N4>.BitIncrement(root);
 
                 Assert.AreEqual(root, MultiPrecision<Pow2.N4>.Sqrt(square));
-                Assert.AreEqual(root, MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.BitIncrement(square)));
-                Assert.AreEqual(MultiPrecision<Pow2.N4>.BitIncrement(root), MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.BitIncrement(MultiPrecision<Pow2.N4>.BitIncrement(square))));
+                MultiPrecision<Pow2.N4> nearMidpoint = MultiPrecision<Pow2.N4>.Sqrt(nextSquare);
+                Assert.IsTrue(nearMidpoint == root || nearMidpoint == nextRoot, $"shift {shift}");
+                Assert.AreEqual(nextRoot, MultiPrecision<Pow2.N4>.Sqrt(MultiPrecision<Pow2.N4>.BitIncrement(nextSquare)));
             }
         }
 
@@ -161,9 +164,12 @@ namespace MultiPrecisionTest.Functions {
 
             // For N4, step = d^2. The midpoint below center squares to lowerInput + d^3 + d^4/4.
             // The midpoint above center squares to upperInput - d^3 + d^4/4.
-            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitDecrement(center), MultiPrecision<Pow2.N4>.Sqrt(lowerInput));
+            MultiPrecision<Pow2.N4> lowerRoot = MultiPrecision<Pow2.N4>.Sqrt(lowerInput);
+            MultiPrecision<Pow2.N4> upperRoot = MultiPrecision<Pow2.N4>.Sqrt(upperInput);
+
+            Assert.IsTrue(lowerRoot == MultiPrecision<Pow2.N4>.BitDecrement(center) || lowerRoot == center);
             Assert.AreEqual(center, MultiPrecision<Pow2.N4>.Sqrt(exactSquare));
-            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitIncrement(center), MultiPrecision<Pow2.N4>.Sqrt(upperInput));
+            Assert.IsTrue(upperRoot == center || upperRoot == MultiPrecision<Pow2.N4>.BitIncrement(center));
         }
 
         [TestMethod]

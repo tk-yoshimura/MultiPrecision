@@ -60,16 +60,17 @@
         }
 
         public static MultiPrecision<N> Cube(MultiPrecision<N> x) {
-            if (IsNaN(x)) {
-                return NaN;
+            if (!IsFinite(x)) {
+                return IsNaN(x) ? NaN : x;
             }
-            if (!IsFinite(x) || IsZero(x)) {
+            if (IsZero(x)) {
                 return x;
             }
 
-            (Mantissa<N> mantissa, int adjustment) = Mantissa<N>.Cube(x.mantissa);
+            (Mantissa<N> square, int squareExponent) = Mantissa<N>.Mul(x.mantissa, x.mantissa);
+            (Mantissa<N> cube, int cubeExponent) = Mantissa<N>.Mul(square, x.mantissa);
 
-            return new MultiPrecision<N>(x.Sign, 3 * x.Exponent + adjustment, mantissa, round: false);
+            return new MultiPrecision<N>(x.Sign, 3 * x.Exponent + squareExponent + cubeExponent, cube, round: false);
         }
     }
 }

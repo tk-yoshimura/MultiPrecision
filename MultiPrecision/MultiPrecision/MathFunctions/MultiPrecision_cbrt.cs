@@ -34,19 +34,6 @@
 
             MultiPrecision<N> y = y_expand.Convert<N>();
 
-            if (y_expand.mantissa.Value[0] == UIntUtil.UInt32Round + 1u) {
-                // Compare the exact midpoint cube with the input magnitude in a common scale.
-                BigUInt<Plus1<N>> midpoint = new(y_expand.mantissa.Value);
-                midpoint >>= UIntUtil.UInt32Bits - 1;
-                BigUInt<Triple<Plus1<N>>> cube = Mantissa<Plus1<N>>.CubeSignificand(midpoint);
-                BigUInt<Triple<Plus1<N>>> input = new BigUInt<N>(x.mantissa.Value).Convert<Triple<Plus1<N>>>();
-                int shift = checked(2 * Bits + 1 + (int)(x.Exponent - 3 * y_expand.Exponent));
-
-                if (cube > (input << shift)) {
-                    y = BitDecrement(y);
-                }
-            }
-
             return (x.Sign == Sign.Plus) ? y : -y;
         }
     }

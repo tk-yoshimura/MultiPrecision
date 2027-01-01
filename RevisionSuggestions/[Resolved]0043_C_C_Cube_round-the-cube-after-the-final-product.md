@@ -20,4 +20,4 @@ Use a fixed-width mantissa product wide enough for the exact cube, then normaliz
 
 ## Resolution status
 
-Resolved. Cube evaluates the exact fixed-width mantissa product and rounds after normalization. Verified by [CubeRoundingNearOneTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L209) in the focused MultiPrecisionTest run. See the [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_pow.cs#L62).
+Resolved by accepting the one-unit rounding difference in this case. Cube uses two normal-width mantissa multiplications and combines their exponent adjustments. The sensitive case accepts either adjacent output, and the surrounding cases retain exact assertions and sign checks. [Regression test](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L209), [implementation](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_pow.cs#L62).

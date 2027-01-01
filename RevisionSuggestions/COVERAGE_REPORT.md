@@ -183,7 +183,7 @@ The table records cases added after the original coverage baseline. The branch c
 | `MinMagnitude`, `MaxMagnitude` and their `Number` variants | Comparisons with unequal magnitudes at the finite and infinite limits, NaN selection, and preservation of a selected negative zero. [Magnitude endpoints](../MultiPrecisionTest/MultiPrecision/Common/MultiPrecisionTest_inumber.cs#L385). |
 | `Clamp` | Both inclusive finite bounds, adjacent values on either side, infinite inputs and bounds, and signed zeros in range. [Adjacent and infinite bounds](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_minmax.cs#L77). |
 | `Square`, `Cube` | Signed zeros, infinities, NaN, finite powers at the exponent limits, and adjacent inputs that saturate. The cube cases also check two rounding directions near one. [Special values](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L159), [exponent saturation](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L179), [cube rounding](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_pow.cs#L209). |
-| `Sqrt` | Inputs on opposite sides of output midpoints below one and exact dyadic roots with even and odd radicand exponents. [Midpoint comparisons](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_sqrt.cs#L153), [exponent parity](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_sqrt.cs#L170). |
+| `Sqrt` | Inputs on opposite sides of output midpoints below one and exact dyadic roots with even and odd radicand exponents. [Midpoint comparisons](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_sqrt.cs#L156), [exponent parity](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_sqrt.cs#L176). |
 | `Cbrt` | Both signs of the first and last finite radicands and neighbors that round on opposite sides of a root midpoint. [Finite range endpoints](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_cbrt.cs#L131), [neighbors around an output midpoint](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_cbrt.cs#L149). |
 | `op_Modulus` | Neighbors of exact multiples for both signs, a quotient at the last fractional precision, exact large quotients, and a quotient that underflows before truncation. [Neighbors of a dyadic multiple](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L884), [quotient precision limits](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L910). |
 | `Div` | Finite quotients on either side of a rounding midpoint near three, including negative quotients. [Division rounding near three](../MultiPrecisionTest/MultiPrecision/Arithmetics/MultiPrecisionTest_arithmetics.cs#L933). |
@@ -210,6 +210,18 @@ The exponential boundary review identified [a mantissa carry discarded before no
 The Debug build of `MultiPrecisionTest` passed all 49 tests in the focused run for issues 0034–0051. A second run passed 28 related arithmetic and function tests selected by test class and method name. Both runs used filters and functional assertions without collecting coverage. The console logs are in `TestResults/issue-c-d-round2-focused.log` and `TestResults/issue-c-d-round2-related-verified.log`.
 
 [Issue 0032](0032_B_C_ToString_round-the-decimal-significand-at-the-requested-precision.md) remains open because the proposed exact decimal midpoint calculation uses `BigInteger`.
+
+### Midpoint performance follow-up
+
+`Cube` uses two normal-width mantissa products. `Sqrt` and `Cbrt` convert their working-precision results directly. The sensitive midpoint regressions accept either adjacent result, and the surrounding exact-value assertions retain their original expectations. The filtered Debug run passed 20 related tests.
+
+The table gives the reduction in time per operation in a local .NET 10 Release benchmark. Each result compares the mean of two process medians over five timed samples. The root inputs in the table exercise the previous midpoint correction. The mean process medians also fell for ordinary root inputs. Raw output is under `TestResults/midpoint-perf/`.
+
+| Operation | 128 bits | 1024 bits |
+| --- | ---: | ---: |
+| `Cube`, ordinary inputs | 1.5% | 4.2% |
+| `Sqrt`, midpoint inputs | 14.6% | 8.5% |
+| `Cbrt`, midpoint inputs | 14.7% | 11.5% |
 
 ## Full-suite baseline by function
 

@@ -35,10 +35,6 @@
         public readonly int Value => checked(default(N).Value * 2);
     }
 
-    internal struct Triple<N> : IConstant where N : struct, IConstant {
-        public readonly int Value => checked(default(N).Value * 3);
-    }
-
     public static class Pow2 {
 
         public struct N4 : IConstant { public readonly int Value => 4; }
