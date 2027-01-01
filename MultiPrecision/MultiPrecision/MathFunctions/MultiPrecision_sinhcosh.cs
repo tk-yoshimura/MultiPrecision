@@ -2,13 +2,14 @@
 
     public sealed partial class MultiPrecision<N> {
 
-        private const int LargeHyperbolicArgumentExponent = 30;
+        [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+        private const int large_hyperbolic_argument_exponent = 30;
 
         public static MultiPrecision<N> Sinh(MultiPrecision<N> x) {
             if (x.Exponent < 0) {
                 return (Expm1(x) - Expm1(-x)) / 2;
             }
-            if (x.Exponent >= LargeHyperbolicArgumentExponent && IsFinite(x)) {
+            if (x.Exponent >= large_hyperbolic_argument_exponent && IsFinite(x)) {
                 return CopySign(LargeHyperbolicMagnitude(x), x);
             }
 
@@ -16,7 +17,7 @@
         }
 
         public static MultiPrecision<N> Cosh(MultiPrecision<N> x) {
-            if (x.Exponent >= LargeHyperbolicArgumentExponent && IsFinite(x)) {
+            if (x.Exponent >= large_hyperbolic_argument_exponent && IsFinite(x)) {
                 return LargeHyperbolicMagnitude(x);
             }
 

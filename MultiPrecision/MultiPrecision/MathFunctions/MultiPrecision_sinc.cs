@@ -35,7 +35,7 @@
             if (IsInfinity(x)) {
                 return PositiveInfinity;
             }
-            if (x.Exponent >= LargeHyperbolicArgumentExponent && IsFinite(x)) {
+            if (x.Exponent >= large_hyperbolic_argument_exponent && IsFinite(x)) {
                 return LargeHyperbolicMagnitude(x, divideByArgument: true);
             }
 
