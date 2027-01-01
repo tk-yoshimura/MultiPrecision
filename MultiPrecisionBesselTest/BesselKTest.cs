@@ -295,6 +295,41 @@ namespace MultiPrecisionBesselTest {
         }
 
         [TestMethod]
+        [DataRow(0d)]
+        [DataRow(0.25d)]
+        [DataRow(0.5d)]
+        [DataRow(1d)]
+        [DataRow(-1d)]
+        [DataRow(64d)]
+        public void ZeroArgumentReturnsPositiveInfinityTest(double order) {
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(
+                MultiPrecision<Pow2.N4>.BesselK(order, MultiPrecision<Pow2.N4>.PlusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(
+                MultiPrecision<Pow2.N4>.BesselK(order, MultiPrecision<Pow2.N4>.MinusZero)));
+        }
+
+        [TestMethod]
+        public void BesselKRejectsNegativeAndNaNArgumentsTest() {
+            MultiPrecision<Pow2.N4> nan = MultiPrecision<Pow2.N4>.NaN;
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.BesselK(0, -1)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.BesselK(0, nan)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.BesselK(nan, 0)));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => MultiPrecision<Pow2.N4>.BesselK(65, 0));
+        }
+
+        [TestMethod]
+        public void NearZeroExponentCutoffTest() {
+            MultiPrecision<Pow2.N4> boundary = MultiPrecision<Pow2.N4>.Ldexp(1, -0x1000000 + 1);
+
+            // DLMF 10.31.1 gives K_1(x) = 1/x + O(x log(x)). The correction does not affect rounding here.
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.Ldexp(1, 0x1000000 - 1), MultiPrecision<Pow2.N4>.BesselK(1, boundary));
+            MultiPrecision<Pow2.N4> above = MultiPrecision<Pow2.N4>.BitIncrement(boundary);
+            Assert.AreEqual(1L / above, MultiPrecision<Pow2.N4>.BesselK(1, above));
+
+            //TODO CHECK 0061: With x = BitDecrement(boundary), BesselK(1, x) returns NaN instead of the finite 1/x.
+        }
+
+        [TestMethod]
         public void ExpectedTest() {
             for (int i = 0; i <= 512; i++) {
                 MultiPrecision<Pow2.N4> nu = (MultiPrecision<Pow2.N4>)i / 8;

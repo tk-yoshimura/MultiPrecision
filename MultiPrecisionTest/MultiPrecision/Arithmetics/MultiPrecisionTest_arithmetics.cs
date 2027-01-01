@@ -975,11 +975,16 @@ namespace MultiPrecisionTest.Arithmetics {
         [TestMethod]
         public void RemAtLargeNonDyadicQuotientsTest() {
             int bits = MultiPrecision<N4>.Bits;
-            foreach (int exponent in new[] { bits + 1, bits + 2, 10_001 }) {
+            foreach (int exponent in new[] { bits, bits + 1, bits + 2, 10_001 }) {
                 MultiPrecision<N4> dividend = MultiPrecision<N4>.Ldexp(1, exponent);
                 MultiPrecision<N4> expected = (exponent & 1) == 0 ? 1 : 2;
                 Assert.AreEqual(expected, dividend % 3);
                 Assert.AreEqual(-expected, -dividend % -3);
+
+                // The adjacent value adds 2^(exponent + 1 - bits), which has the opposite residue modulo 3.
+                MultiPrecision<N4> multiple = MultiPrecision<N4>.BitIncrement(dividend);
+                Assert.IsTrue(MultiPrecision<N4>.IsPlusZero(multiple % 3));
+                Assert.IsTrue(MultiPrecision<N4>.IsMinusZero(-multiple % -3));
             }
 
             MultiPrecision<N4> epsilon = MultiPrecision<N4>.Epsilon;
@@ -1059,6 +1064,21 @@ namespace MultiPrecisionTest.Arithmetics {
                 Assert.AreEqual(expected, -offset + 1L);
                 Assert.AreEqual(-expected, -1L - -offset);
             }
+        }
+
+        [TestMethod]
+        public void AddSubAtMinimumLongCancellationTest() {
+            MultiPrecision<N4> boundary = MultiPrecision<N4>.Ldexp(1, 63);
+            MultiPrecision<N4> lowerStep = MultiPrecision<N4>.Ldexp(1, 63 - MultiPrecision<N4>.Bits);
+            MultiPrecision<N4> below = MultiPrecision<N4>.BitDecrement(boundary);
+            MultiPrecision<N4> above = MultiPrecision<N4>.BitIncrement(boundary);
+
+            Assert.AreEqual(-lowerStep, below + long.MinValue);
+            Assert.AreEqual(2L * lowerStep, long.MinValue + above);
+            Assert.AreEqual(lowerStep, -below - long.MinValue);
+            Assert.AreEqual(-2L * lowerStep, -above - long.MinValue);
+            Assert.IsTrue(MultiPrecision<N4>.IsPlusZero(boundary + long.MinValue));
+            Assert.IsTrue(MultiPrecision<N4>.IsPlusZero(long.MinValue - -boundary));
         }
 
         [TestMethod]

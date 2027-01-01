@@ -279,6 +279,20 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void InverseErfSignedZeroAndUnderflowTest() {
+            MultiPrecision<Pow2.N4> zero = MultiPrecision<Pow2.N4>.PlusZero;
+            MultiPrecision<Pow2.N4> minusZero = MultiPrecision<Pow2.N4>.MinusZero;
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.InverseErf(zero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.InverseErf(minusZero)));
+            // InverseErf(x) ~ sqrt(pi) * x / 2, so the first nonzero inputs underflow.
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.InverseErf(epsilon)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.InverseErf(-epsilon)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.InverseErfc(minusZero)));
+        }
+
+        [TestMethod]
         public void InverseErfcUnnormalValueTest() {
             MultiPrecision<Pow2.N8> z = MultiPrecision<Pow2.N8>.InverseErfc(0);
             MultiPrecision<Pow2.N8> p2 = MultiPrecision<Pow2.N8>.InverseErfc(2);

@@ -233,6 +233,41 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void SinhcAtFiniteRangeLimitTest() {
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            MultiPrecision<Pow2.N8> logScale = (maxExponent + 1) * MultiPrecision<Pow2.N8>.Ln2;
+            MultiPrecision<Pow2.N4> finite = ((maxExponent + 4) * MultiPrecision<Pow2.N8>.Ln2).Convert<Pow2.N4>();
+            MultiPrecision<Pow2.N8> logOverflow = logScale + MultiPrecision<Pow2.N8>.Ln2;
+
+            // At this scale, the overflow threshold solves x - log(x) = logOverflow.
+            MultiPrecision<Pow2.N8> root = logOverflow;
+            for (int i = 0; i < 8; i++) {
+                root = logOverflow + MultiPrecision<Pow2.N8>.Log(root);
+            }
+            MultiPrecision<Pow2.N4> cutoff = root.Convert<Pow2.N4>();
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Sinh(finite)));
+            foreach (MultiPrecision<Pow2.N4> x in new[] {
+                finite, MultiPrecision<Pow2.N4>.BitDecrement(cutoff), cutoff, MultiPrecision<Pow2.N4>.BitIncrement(cutoff),
+            }) {
+                MultiPrecision<Pow2.N8> wide = x.Convert<Pow2.N8>();
+                MultiPrecision<Pow2.N8> fraction = MultiPrecision<Pow2.N8>.Exp(wide - logScale) / wide;
+                MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N4>.Ldexp(fraction.Convert<Pow2.N4>(), maxExponent);
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Sinhc(x), $"x={x.ToHexcode()}");
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Sinhc(-x), $"x={(-x).ToHexcode()}");
+            }
+
+            MultiPrecision<Pow2.N4> dispatch = MultiPrecision<Pow2.N4>.Ldexp(1, 30);
+            foreach (MultiPrecision<Pow2.N4> x in new[] {
+                MultiPrecision<Pow2.N4>.BitDecrement(dispatch), dispatch, MultiPrecision<Pow2.N4>.BitIncrement(dispatch),
+            }) {
+                MultiPrecision<Pow2.N8> wide = x.Convert<Pow2.N8>();
+                MultiPrecision<Pow2.N4> expected = (MultiPrecision<Pow2.N8>.Exp(wide) / (2L * wide)).Convert<Pow2.N4>();
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, MultiPrecision<Pow2.N4>.Sinhc(x), 2));
+            }
+        }
+
+        [TestMethod]
         public void JincTest() {
             MultiPrecision<Pow2.N4>[] expecteds = [
                 "0.5",

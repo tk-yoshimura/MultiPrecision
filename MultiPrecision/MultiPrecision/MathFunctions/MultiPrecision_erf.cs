@@ -9,7 +9,7 @@ namespace MultiPrecision {
 
         public static MultiPrecision<N> Erf(MultiPrecision<N> x) {
             if (IsZero(x)) {
-                return 0;
+                return x;
             }
             if (IsNaN(x)) {
                 return NaN;
@@ -54,6 +54,10 @@ namespace MultiPrecision {
             }
             if (x.Sign == Sign.Minus) {
                 return 1 + Erf(Abs(x));
+            }
+            // For x >= 2^16, erfc(x) < exp(-x*x) is below the exponent range.
+            if (x.Exponent >= 16) {
+                return Zero;
             }
 
             if (x.Exponent < Consts.Erf.ExponentThreshold) {

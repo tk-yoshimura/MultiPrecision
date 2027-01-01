@@ -11,7 +11,10 @@ namespace MultiPrecision {
                 return NaN;
             }
 
-            if (IsZero(x) || (x.Sign == Sign.Plus && !IsFinite(x))) {
+            if (IsZero(x)) {
+                return CopySign(PositiveInfinity, x);
+            }
+            if (!IsFinite(x)) {
                 return PositiveInfinity;
             }
 

@@ -197,6 +197,20 @@ namespace MultiPrecisionTest.Common {
         }
 
         [TestMethod]
+        public void DecimalRangeAndSignedZeroTest() {
+            decimal smallest = new(1, 0, 0, false, 28);
+            foreach (decimal expected in new[] { decimal.MinValue, -smallest, smallest, decimal.MaxValue }) {
+                MultiPrecision<Pow2.N4> value = expected;
+                Assert.AreEqual(expected, (decimal)value);
+            }
+
+            MultiPrecision<Pow2.N4> minusZero = new decimal(0, 0, 0, true, 28);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(minusZero));
+            Assert.AreEqual(int.MinValue, decimal.GetBits((decimal)minusZero)[3] & int.MinValue);
+            Assert.AreEqual(0, decimal.GetBits((decimal)MultiPrecision<Pow2.N4>.PlusZero)[3] & int.MinValue);
+        }
+
+        [TestMethod]
         public void BigIntegerTest() {
             int x = 1234567890;
 
@@ -255,6 +269,15 @@ namespace MultiPrecisionTest.Common {
             MultiPrecision<Pow2.N4> overflow = MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, 128) - MultiPrecision<Pow2.N4>.Ldexp(MultiPrecision<Pow2.N4>.One, 103);
             Assert.AreEqual(float.PositiveInfinity, (float)overflow);
             Assert.AreEqual(float.MaxValue, (float)MultiPrecision<Pow2.N4>.BitDecrement(overflow));
+        }
+
+        [TestMethod]
+        public void Binary32SpecialValuesTest() {
+            Assert.IsTrue(float.IsNaN((float)MultiPrecision<Pow2.N4>.NaN));
+            Assert.AreEqual(float.PositiveInfinity, (float)MultiPrecision<Pow2.N4>.PositiveInfinity);
+            Assert.AreEqual(float.NegativeInfinity, (float)MultiPrecision<Pow2.N4>.NegativeInfinity);
+            Assert.AreEqual(0u, BitConverter.SingleToUInt32Bits((float)MultiPrecision<Pow2.N4>.PlusZero));
+            Assert.AreEqual(0x80000000u, BitConverter.SingleToUInt32Bits((float)MultiPrecision<Pow2.N4>.MinusZero));
         }
     }
 }

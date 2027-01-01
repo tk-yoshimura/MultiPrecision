@@ -311,7 +311,6 @@ namespace MultiPrecisionTest.Functions {
         public void DigammaUnnormalValueTest() {
             MultiPrecision<Pow2.N8>[] nans = [
                 MultiPrecision<Pow2.N8>.NaN,
-                0
                 -1,
                 -2,
                 MultiPrecision<Pow2.N8>.NegativeInfinity
@@ -331,6 +330,32 @@ namespace MultiPrecisionTest.Functions {
                 MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.Digamma(v);
 
                 Assert.AreEqual(MultiPrecision<Pow2.N8>.PositiveInfinity, y);
+            }
+        }
+
+        [TestMethod]
+        public void DigammaSignedZeroAndNearbyValuesTest() {
+            MultiPrecision<Pow2.N4> plusZero = MultiPrecision<Pow2.N4>.PlusZero;
+            MultiPrecision<Pow2.N4> minusZero = MultiPrecision<Pow2.N4>.MinusZero;
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.NegativeInfinity, MultiPrecision<Pow2.N4>.Digamma(plusZero));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.PositiveInfinity, MultiPrecision<Pow2.N4>.Digamma(minusZero));
+
+            // The leading term at the pole is -1/x. The bounded correction is below half an ulp here.
+            MultiPrecision<Pow2.N4> tiny = MultiPrecision<Pow2.N4>.Ldexp(1, -256);
+            MultiPrecision<Pow2.N4> reciprocal = MultiPrecision<Pow2.N4>.Ldexp(1, 256);
+            Assert.AreEqual(-reciprocal, MultiPrecision<Pow2.N4>.Digamma(tiny));
+            Assert.AreEqual(reciprocal, MultiPrecision<Pow2.N4>.Digamma(-tiny));
+        }
+
+        [TestMethod]
+        public void DigammaAtAsymptoticCorrectionUnderflowTest() {
+            // For x = 2^e, the leading series term 1/(12*x^2) has exponent -2*e - 4.
+            long last = -(MultiPrecision<Pow2.N4>.Epsilon.Exponent + 4) / 2;
+            foreach (long exponent in new[] { last - 1, last, last + 1 }) {
+                MultiPrecision<Pow2.N4> x = MultiPrecision<Pow2.N4>.Ldexp(1, exponent);
+                // At this scale the terms after log(x) cannot affect rounding at N4.
+                MultiPrecision<Pow2.N4> expected = (exponent * MultiPrecision<Pow2.N8>.Ln2).Convert<Pow2.N4>();
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Digamma(x), $"exponent {exponent}");
             }
         }
     }

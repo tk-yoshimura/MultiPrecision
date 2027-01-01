@@ -355,5 +355,21 @@ namespace MultiPrecisionTest.Common {
             Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(
                 MultiPrecision<Pow2.N4>.PlusZero, MultiPrecision<Pow2.N4>.MinusZero, MultiPrecision<Pow2.N4>.MinusZero));
         }
+
+        [TestMethod]
+        public void NearlyEqualsNonFiniteValuesTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> inf = MultiPrecision<Pow2.N4>.PositiveInfinity;
+            MultiPrecision<Pow2.N4> nan = MultiPrecision<Pow2.N4>.NaN;
+
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(nan, one, one));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(one, nan, one));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(one, one, nan));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(one, -one, inf));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEquals(inf, inf, one));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(inf, one, one));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(one, -inf, one));
+            Assert.IsFalse(MultiPrecision<Pow2.N4>.NearlyEquals(one, inf, one));
+        }
     }
 }

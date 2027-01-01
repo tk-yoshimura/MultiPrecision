@@ -27,10 +27,11 @@
                     throw new FormatException(nameof(exponent));
                 }
             }
-            else {
-                if (UIntUtil.LeadingZeroCount(mantissa) != 0u) {
-                    throw new FormatException(nameof(mantissa));
-                }
+            else if (UIntUtil.LeadingZeroCount(mantissa) != 0u) {
+                throw new FormatException(nameof(mantissa));
+            }
+            else if (exponent == MultiPrecision<N>.ExponentMin) {
+                throw new FormatException(nameof(exponent));
             }
 
             return new MultiPrecision<N>(sign, exponent, new Mantissa<N>(mantissa, enable_clone: false));

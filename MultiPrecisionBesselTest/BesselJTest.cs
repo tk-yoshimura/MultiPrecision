@@ -325,6 +325,37 @@ namespace MultiPrecisionBesselTest {
         }
 
         [TestMethod]
+        public void NegativeArgumentAtIntegerAndFractionalOrdersTest() {
+            // DLMF 10.4.1 and 10.11.1 give the same parity factor for either reflection.
+            for (int order = 1; order <= 2; order++) {
+                double reference = expected_x2[512 + 8 * order];
+                double reflected = order == 1 ? -reference : reference;
+                double tolerance = Math.Abs(reference) * 1e-15;
+
+                Assert.AreEqual(reflected, (double)MultiPrecision<Pow2.N4>.BesselJ(order, -2), tolerance);
+                Assert.AreEqual(reflected, (double)MultiPrecision<Pow2.N4>.BesselJ(-order, 2), tolerance);
+                Assert.AreEqual(reference, (double)MultiPrecision<Pow2.N4>.BesselJ(-order, -2), tolerance);
+            }
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.BesselJ(0.5, -2)));
+        }
+
+        [TestMethod]
+        public void OrderLimitAndNonFiniteInputsTest() {
+            MultiPrecision<Pow2.N4> zero = MultiPrecision<Pow2.N4>.PlusZero;
+            MultiPrecision<Pow2.N4> nan = MultiPrecision<Pow2.N4>.NaN;
+            MultiPrecision<Pow2.N4> limit = 64;
+            MultiPrecision<Pow2.N4> outside = MultiPrecision<Pow2.N4>.BitIncrement(limit);
+
+            Assert.AreEqual(zero, MultiPrecision<Pow2.N4>.BesselJ(limit, zero));
+            Assert.AreEqual(zero, MultiPrecision<Pow2.N4>.BesselJ(-limit, zero));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => MultiPrecision<Pow2.N4>.BesselJ(outside, zero));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => MultiPrecision<Pow2.N4>.BesselJ(-outside, zero));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.BesselJ(nan, 2)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.BesselJ(0, nan)));
+        }
+
+        [TestMethod]
         public void ExpectedTest() {
             for (int i = -512; i <= 512; i++) {
                 MultiPrecision<Pow2.N4> nu = (MultiPrecision<Pow2.N4>)i / 8;

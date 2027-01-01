@@ -205,8 +205,11 @@ namespace MultiPrecision {
                     "In the calculation of the Bessel function, nu with an absolute value greater than 64 is not supported."
                 );
             }
-            if (IsNaN(nu) || IsNaN(x) || x.Sign == Sign.Minus) {
+            if (IsNaN(nu) || !(x >= Zero)) {
                 return NaN;
+            }
+            if (IsZero(x)) {
+                return PositiveInfinity;
             }
 
             if (nu.Sign == Sign.Minus) {

@@ -2,7 +2,7 @@
 
 ## Scope
 
-Improve branch coverage for `MultiPrecision<N>` arithmetic, conversions, and mathematical functions using `MultiPrecisionTest` and `MultiPrecisionBesselTest`.
+Improve branch coverage for `MultiPrecision<N>` arithmetic, conversions, and mathematical functions using `MultiPrecisionTest`. Defer Bessel function coverage and regression runs to a separate pass.
 
 Integer arithmetic coverage improvements are out of scope because that work is handled in AvxUInt. This excludes dedicated coverage work for `BigUInt<N>`, `UIntUtil`, and other low-level integer arithmetic routines. Tests of observable `MultiPrecision<N>` behavior remain in scope when they exercise these routines indirectly, including integer conversions, mantissa rounding, and exponent boundaries.
 

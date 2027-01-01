@@ -829,7 +829,6 @@ namespace MultiPrecisionTest.Functions {
         public void GammaUnnormalValueTest() {
             MultiPrecision<Pow2.N8>[] nans = [
                 MultiPrecision<Pow2.N8>.NaN,
-                0
                 -1,
                 -2,
                 MultiPrecision<Pow2.N8>.NegativeInfinity
@@ -850,6 +849,20 @@ namespace MultiPrecisionTest.Functions {
 
                 Assert.AreEqual(MultiPrecision<Pow2.N8>.PositiveInfinity, y);
             }
+        }
+
+        [TestMethod]
+        public void GammaSignedZeroAndNearbyValuesTest() {
+            MultiPrecision<Pow2.N4> plusZero = MultiPrecision<Pow2.N4>.PlusZero;
+            MultiPrecision<Pow2.N4> minusZero = MultiPrecision<Pow2.N4>.MinusZero;
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.PositiveInfinity, MultiPrecision<Pow2.N4>.Gamma(plusZero));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.NegativeInfinity, MultiPrecision<Pow2.N4>.Gamma(minusZero));
+
+            // The leading term at the pole is 1/x. The bounded correction is below half an ulp here.
+            MultiPrecision<Pow2.N4> tiny = MultiPrecision<Pow2.N4>.Ldexp(1, -256);
+            MultiPrecision<Pow2.N4> reciprocal = MultiPrecision<Pow2.N4>.Ldexp(1, 256);
+            Assert.AreEqual(reciprocal, MultiPrecision<Pow2.N4>.Gamma(tiny));
+            Assert.AreEqual(-reciprocal, MultiPrecision<Pow2.N4>.Gamma(-tiny));
         }
 
         [TestMethod]

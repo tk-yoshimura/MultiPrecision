@@ -1112,6 +1112,78 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void EllipticSignedZeroParameterTest() {
+            MultiPrecision<Pow2.N4> pi = MultiPrecision<Pow2.N4>.Pi;
+            foreach (MultiPrecision<Pow2.N4> zero in new[] { MultiPrecision<Pow2.N4>.PlusZero, MultiPrecision<Pow2.N4>.MinusZero }) {
+                Assert.AreEqual(pi / 2L, MultiPrecision<Pow2.N4>.EllipticK(zero));
+                Assert.AreEqual(pi / 2L, MultiPrecision<Pow2.N4>.EllipticE(zero));
+                Assert.AreEqual(pi / 2L, MultiPrecision<Pow2.N4>.EllipticPi(0, zero));
+                Assert.AreEqual(pi, MultiPrecision<Pow2.N4>.EllipticPi(0.75, zero));
+                Assert.AreEqual(pi / 4L, MultiPrecision<Pow2.N4>.EllipticPi(-3, zero));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.EllipticPi(1, zero)));
+            }
+
+            MultiPrecision<Pow2.N4> belowZero = MultiPrecision<Pow2.N4>.BitDecrement(MultiPrecision<Pow2.N4>.PlusZero);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.EllipticK(belowZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.EllipticE(belowZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.EllipticPi(1, belowZero)));
+        }
+
+        [TestMethod]
+        public void EllipticPiNonFiniteCharacteristicTest() {
+            MultiPrecision<Pow2.N4>[] nonFinite = [
+                MultiPrecision<Pow2.N4>.NaN, MultiPrecision<Pow2.N4>.NegativeInfinity, MultiPrecision<Pow2.N4>.PositiveInfinity,
+            ];
+            foreach (MultiPrecision<Pow2.N4> n in nonFinite) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.EllipticPi(n, 1)));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.EllipticPi(n, 0)));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.EllipticPi(n, 0.5)));
+            }
+        }
+
+        [TestMethod]
+        public void EllipticKSmallParameterCutoffTest() {
+            MultiPrecision<Pow2.N4> cutoff = MultiPrecision<Pow2.N4>.Ldexp(1, -31);
+            MultiPrecision<Pow2.N4>[] samples = [
+                MultiPrecision<Pow2.N4>.BitDecrement(cutoff), cutoff, MultiPrecision<Pow2.N4>.BitIncrement(cutoff),
+            ];
+
+            foreach (MultiPrecision<Pow2.N4> sample in samples) {
+                MultiPrecision<Pow2.N8> m = sample.Convert<Pow2.N8>();
+                // DLMF 15.9.24 gives K as a hypergeometric series. The omitted terms are below 2^-154 here.
+                MultiPrecision<Pow2.N8> series = 1L + m * (0.25 + m * (9d / 64 + m * (25d / 256 + m * (1225d / 16384))));
+                MultiPrecision<Pow2.N4> expected = (series * MultiPrecision<Pow2.N8>.Pi / 2L).Convert<Pow2.N4>();
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, MultiPrecision<Pow2.N4>.EllipticK(sample), 1));
+            }
+
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.Pi / 2L, MultiPrecision<Pow2.N4>.EllipticK(MultiPrecision<Pow2.N4>.Epsilon));
+        }
+
+        [TestMethod]
+        public void EllipticKNearOnePrecisionCutoffAgmTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> cutoff = one - MultiPrecision<Pow2.N4>.Ldexp(1, -32);
+            MultiPrecision<Pow2.N4>[] samples = [
+                MultiPrecision<Pow2.N4>.BitDecrement(cutoff), cutoff, MultiPrecision<Pow2.N4>.BitIncrement(cutoff),
+                MultiPrecision<Pow2.N4>.BitDecrement(one),
+            ];
+
+            foreach (MultiPrecision<Pow2.N4> m in samples) {
+                // DLMF 19.8.5 gives K from the AGM of 1 and sqrt(1 - m), where m is the squared modulus.
+                MultiPrecision<Pow2.N8> arithmetic = MultiPrecision<Pow2.N8>.One;
+                MultiPrecision<Pow2.N8> geometric = MultiPrecision<Pow2.N8>.Sqrt(1L - m.Convert<Pow2.N8>());
+
+                for (int i = 0; i < 16 && arithmetic != geometric; i++) {
+                    (arithmetic, geometric) = ((arithmetic + geometric) / 2L, MultiPrecision<Pow2.N8>.Sqrt(arithmetic * geometric));
+                }
+
+                Assert.IsTrue(MultiPrecision<Pow2.N8>.NearlyEqualBits(arithmetic, geometric, 1), $"AGM did not converge for m={m.ToHexcode()}");
+                MultiPrecision<Pow2.N4> expected = (MultiPrecision<Pow2.N8>.Pi / (2L * arithmetic)).Convert<Pow2.N4>();
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, MultiPrecision<Pow2.N4>.EllipticK(m), 1), $"m={m.ToHexcode()}");
+            }
+        }
+
+        [TestMethod]
         public void EllipticKUnnormalValueTest() {
             MultiPrecision<Pow2.N8> inf = MultiPrecision<Pow2.N8>.EllipticK(1);
 

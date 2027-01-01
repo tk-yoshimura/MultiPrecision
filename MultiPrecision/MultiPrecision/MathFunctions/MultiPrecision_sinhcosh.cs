@@ -2,17 +2,38 @@
 
     public sealed partial class MultiPrecision<N> {
 
+        private const int LargeHyperbolicArgumentExponent = 30;
+
         public static MultiPrecision<N> Sinh(MultiPrecision<N> x) {
             if (x.Exponent < 0) {
                 return (Expm1(x) - Expm1(-x)) / 2;
             }
-            else {
-                return (Exp(x) - Exp(-x)) / 2;
+            if (x.Exponent >= LargeHyperbolicArgumentExponent && IsFinite(x)) {
+                return CopySign(LargeHyperbolicMagnitude(x), x);
             }
+
+            return (Exp(x) - Exp(-x)) / 2;
         }
 
         public static MultiPrecision<N> Cosh(MultiPrecision<N> x) {
+            if (x.Exponent >= LargeHyperbolicArgumentExponent && IsFinite(x)) {
+                return LargeHyperbolicMagnitude(x);
+            }
+
             return (Exp(x) + Exp(-x)) / 2;
+        }
+
+        private static MultiPrecision<N> LargeHyperbolicMagnitude(MultiPrecision<N> x, bool divideByArgument = false) {
+            // At |x| >= 2^30, the relative correction exp(-2*|x|) is below working precision.
+            // Reduce the binary exponent before evaluating exp(|x|)/2 or exp(|x|)/(2*|x|).
+            MultiPrecision<Plus2<N>> magnitude = Abs(x).Convert<Plus2<N>>();
+            MultiPrecision<Plus2<N>> exponent = magnitude * MultiPrecision<Plus2<N>>.LbE - 1L;
+
+            if (divideByArgument) {
+                exponent -= MultiPrecision<Plus2<N>>.Log2(magnitude);
+            }
+
+            return MultiPrecision<Plus2<N>>.Pow2Core<N>(exponent);
         }
 
         public static MultiPrecision<N> Tanh(MultiPrecision<N> x) {

@@ -5,7 +5,7 @@ namespace MultiPrecision {
     public sealed partial class MultiPrecision<N> {
 
         public static MultiPrecision<N> EllipticK(MultiPrecision<N> m) {
-            if (!IsFinite(m) || m.Sign == Sign.Minus || m > One) {
+            if (!(m >= Zero && m <= One)) {
                 return NaN;
             }
 
@@ -28,7 +28,7 @@ namespace MultiPrecision {
         }
 
         public static MultiPrecision<N> EllipticE(MultiPrecision<N> m) {
-            if (!IsFinite(m) || m.Sign == Sign.Minus || m > One) {
+            if (!(m >= Zero && m <= One)) {
                 return NaN;
             }
 
@@ -46,7 +46,7 @@ namespace MultiPrecision {
         }
 
         public static MultiPrecision<N> EllipticPi(MultiPrecision<N> n, MultiPrecision<N> m) {
-            if (!IsFinite(m) || m.Sign == Sign.Minus || m > One || n > One) {
+            if (!(m >= Zero && m <= One) || !IsFinite(n) || n > One) {
                 return NaN;
             }
 

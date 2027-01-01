@@ -42,6 +42,7 @@ MaxValue: &plusmn;8.808065x10^646456992
 |----|----|----|----|
 |MultiPrecision&lt;*N*&gt;.Sqrt(x)|&#91;0,+inf&#41;|1||
 |MultiPrecision&lt;*N*&gt;.Cbrt(x)|&#40;-inf,+inf&#41;|1||
+|MultiPrecision&lt;*N*&gt;.Agm(a, b)|a, b &ge; 0||Arithmetic-geometric mean. Either signed zero yields positive zero.|
 |MultiPrecision&lt;*N*&gt;.Log2(x)|&#40;0,+inf&#41;|0||
 |MultiPrecision&lt;*N*&gt;.Log(x)|&#40;0,+inf&#41;|1||
 |MultiPrecision&lt;*N*&gt;.Log10(x)|&#40;0,+inf&#41;|1||

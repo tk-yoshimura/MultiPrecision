@@ -3,12 +3,26 @@
     public sealed partial class MultiPrecision<N> {
 
         public static MultiPrecision<N> Pow(MultiPrecision<N> x, MultiPrecision<N> y) {
+            if (IsNaN(x) || IsNaN(y)) {
+                return NaN;
+            }
             if (IsZero(y)) {
-                return IsNaN(x) ? NaN : 1;
+                return One;
             }
 
-            if (IsInfinity(y) && (x == One || x == MinusOne)) {
-                return One;
+            if (IsInfinity(y)) {
+                MultiPrecision<N> absX = Abs(x);
+                if (absX == One) {
+                    return One;
+                }
+
+                return (absX > One) == (y.Sign == Sign.Plus) ? PositiveInfinity : Zero;
+            }
+
+            bool zeroBase = IsZero(x);
+            if (zeroBase || IsInfinity(x)) {
+                MultiPrecision<N> result = zeroBase == (y.Sign == Sign.Plus) ? Zero : PositiveInfinity;
+                return x.Sign == Sign.Minus && IsOddInteger(y) ? -result : result;
             }
 
             bool negativeResult = false;

@@ -317,6 +317,20 @@ namespace MultiPrecisionTest.Common {
         }
 
         [TestMethod]
+        public void TryConvertToCheckedInt32BoundariesTest() {
+            MultiPrecision<Pow2.N4> above = (long)int.MaxValue + 1L;
+            MultiPrecision<Pow2.N4> below = (long)int.MinValue - 1L;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.TryConvertToChecked(MultiPrecision<Pow2.N4>.BitDecrement(above), out int upper));
+            Assert.AreEqual(int.MaxValue, upper);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.TryConvertToChecked(MultiPrecision<Pow2.N4>.BitIncrement(below), out int lower));
+            Assert.AreEqual(int.MinValue, lower);
+
+            Assert.ThrowsExactly<OverflowException>(() => MultiPrecision<Pow2.N4>.TryConvertToChecked(above, out int _));
+            Assert.ThrowsExactly<OverflowException>(() => MultiPrecision<Pow2.N4>.TryConvertToChecked(below, out int _));
+        }
+
+        [TestMethod]
         public void TryConvertToSaturating() {
             Assert.IsTrue(MultiPrecision<Pow2.N8>.TryConvertToSaturating(3, out int v1));
             Assert.AreEqual((int)3, v1);

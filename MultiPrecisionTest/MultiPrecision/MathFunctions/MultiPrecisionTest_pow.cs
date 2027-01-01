@@ -350,7 +350,56 @@ namespace MultiPrecisionTest.Functions {
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(minusInfinity, -even)));
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Pow(minusInfinity, -odd)));
 
-            //TODO CHECK 0059: Pow(-2, +Infinity) and Pow(-Infinity, 0.5) return NaN instead of +Infinity.
+            MultiPrecision<Pow2.N4> wideEven = MultiPrecision<Pow2.N4>.Ldexp(1, 63);
+            MultiPrecision<Pow2.N4> wideOdd = wideEven + 1L;
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(minusZero, wideEven)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Pow(minusZero, wideOdd)));
+            Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Pow(minusZero, -wideEven));
+            Assert.AreEqual(minusInfinity, MultiPrecision<Pow2.N4>.Pow(minusZero, -wideOdd));
+            Assert.AreEqual(plusInfinity, MultiPrecision<Pow2.N4>.Pow(minusInfinity, wideEven));
+            Assert.AreEqual(minusInfinity, MultiPrecision<Pow2.N4>.Pow(minusInfinity, wideOdd));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(minusInfinity, -wideEven)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Pow(minusInfinity, -wideOdd)));
+        }
+
+        [TestMethod]
+        public void PowNegativeBaseWithInfiniteExponentTest() {
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            MultiPrecision<Pow2.N4> inf = MultiPrecision<Pow2.N4>.PositiveInfinity;
+            MultiPrecision<Pow2.N4> minusTwo = -2;
+
+            foreach (MultiPrecision<Pow2.N4> below in new[] {
+                MultiPrecision<Pow2.N4>.PlusZero, MultiPrecision<Pow2.N4>.MinusZero,
+                -MultiPrecision<Pow2.N4>.Point5, -MultiPrecision<Pow2.N4>.BitDecrement(one),
+            }) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(below, inf)));
+                Assert.AreEqual(inf, MultiPrecision<Pow2.N4>.Pow(below, -inf));
+            }
+
+            foreach (MultiPrecision<Pow2.N4> above in new[] { -MultiPrecision<Pow2.N4>.BitIncrement(one), minusTwo, -inf }) {
+                Assert.AreEqual(inf, MultiPrecision<Pow2.N4>.Pow(above, inf));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(above, -inf)));
+            }
+
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow(-one, inf));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N4>.Pow(-one, -inf));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Pow(MultiPrecision<Pow2.N4>.NaN, inf)));
+        }
+
+        [TestMethod]
+        public void PowSignedZeroAndInfinityWithFractionalExponentsTest() {
+            MultiPrecision<Pow2.N4> half = MultiPrecision<Pow2.N4>.Point5;
+            MultiPrecision<Pow2.N4> minusZero = MultiPrecision<Pow2.N4>.MinusZero;
+            MultiPrecision<Pow2.N4> minusInfinity = MultiPrecision<Pow2.N4>.NegativeInfinity;
+            MultiPrecision<Pow2.N4> inf = MultiPrecision<Pow2.N4>.PositiveInfinity;
+            MultiPrecision<Pow2.N4> nan = MultiPrecision<Pow2.N4>.NaN;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(minusZero, half)));
+            Assert.AreEqual(inf, MultiPrecision<Pow2.N4>.Pow(minusZero, -half));
+            Assert.AreEqual(inf, MultiPrecision<Pow2.N4>.Pow(minusInfinity, half));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow(minusInfinity, -half)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Pow(minusZero, nan)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Pow(minusInfinity, nan)));
         }
     }
 }

@@ -78,6 +78,40 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public void SinhCoshAtFiniteRangeLimitTest(bool sinh) {
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            MultiPrecision<Pow2.N8> logScale = (maxExponent + 1) * MultiPrecision<Pow2.N8>.Ln2;
+            MultiPrecision<Pow2.N4> finite = (logScale + 0.25).Convert<Pow2.N4>();
+            MultiPrecision<Pow2.N4> cutoff = (logScale + MultiPrecision<Pow2.N8>.Ln2).Convert<Pow2.N4>();
+            MultiPrecision<Pow2.N4> dispatch = MultiPrecision<Pow2.N4>.Ldexp(1, 30);
+            Func<MultiPrecision<Pow2.N4>, MultiPrecision<Pow2.N4>> evaluate = sinh ? MultiPrecision<Pow2.N4>.Sinh : MultiPrecision<Pow2.N4>.Cosh;
+            MultiPrecision<Pow2.N4> infinity = MultiPrecision<Pow2.N4>.PositiveInfinity;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Exp(finite)));
+            Assert.AreEqual(infinity, evaluate(infinity));
+            Assert.AreEqual(sinh ? -infinity : infinity, evaluate(-infinity));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(evaluate(MultiPrecision<Pow2.N4>.NaN)));
+            foreach (MultiPrecision<Pow2.N4> x in new[] {
+                finite, MultiPrecision<Pow2.N4>.BitDecrement(cutoff), cutoff, MultiPrecision<Pow2.N4>.BitIncrement(cutoff),
+            }) {
+                // Reduce the reference exponent before evaluating Exp. The negative exponential is negligible here.
+                MultiPrecision<Pow2.N8> fraction = MultiPrecision<Pow2.N8>.Exp(x.Convert<Pow2.N8>() - logScale);
+                MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N4>.Ldexp(fraction.Convert<Pow2.N4>(), maxExponent);
+                Assert.AreEqual(expected, evaluate(x), $"x={x.ToHexcode()}");
+                Assert.AreEqual(sinh ? -expected : expected, evaluate(-x), $"x={(-x).ToHexcode()}");
+            }
+
+            foreach (MultiPrecision<Pow2.N4> x in new[] {
+                MultiPrecision<Pow2.N4>.BitDecrement(dispatch), dispatch, MultiPrecision<Pow2.N4>.BitIncrement(dispatch),
+            }) {
+                MultiPrecision<Pow2.N4> expected = (MultiPrecision<Pow2.N8>.Exp(x.Convert<Pow2.N8>()) / 2L).Convert<Pow2.N4>();
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, evaluate(x), 2));
+            }
+        }
+
+        [TestMethod]
         public void TanhBorderTest() {
             MultiPrecision<Pow2.N8>[] borders = [0];
 

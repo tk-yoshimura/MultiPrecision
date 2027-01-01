@@ -2,6 +2,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MultiPrecision;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.Loader;
 
 namespace MultiPrecisionTest.Functions {
     public partial class MultiPrecisionTest {
@@ -613,6 +616,69 @@ namespace MultiPrecisionTest.Functions {
             Assert.AreEqual(2, MultiPrecision<Pow2.N8>.Erfc(MultiPrecision<Pow2.N8>.NegativeInfinity));
             Assert.AreEqual(0, MultiPrecision<Pow2.N8>.Erfc(MultiPrecision<Pow2.N8>.PositiveInfinity));
             Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(MultiPrecision<Pow2.N8>.Erfc(MultiPrecision<Pow2.N8>.NaN)));
+        }
+
+        [TestMethod]
+        public void ErfSignedZeroAndMinimumMagnitudeTest() {
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            MultiPrecision<Pow2.N8> slope = 2L / MultiPrecision<Pow2.N8>.Sqrt(MultiPrecision<Pow2.N8>.Pi);
+            MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N8>.Ldexp(slope, epsilon.Exponent).Convert<Pow2.N4>();
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Erf(MultiPrecision<Pow2.N4>.PlusZero)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Erf(MultiPrecision<Pow2.N4>.MinusZero)));
+            Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Erf(epsilon));
+            Assert.AreEqual(-expected, MultiPrecision<Pow2.N4>.Erf(-epsilon));
+        }
+
+        [TestMethod]
+        public void ErfcVeryLargeFiniteArgumentsTest() {
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Erfc(MultiPrecision<Pow2.N4>.MaxValue)));
+            Assert.AreEqual((MultiPrecision<Pow2.N4>)2, MultiPrecision<Pow2.N4>.Erfc(MultiPrecision<Pow2.N4>.MinValue));
+
+            MultiPrecision<Pow2.N4> cutoff = 65536;
+            foreach (MultiPrecision<Pow2.N4> x in new[] {
+                MultiPrecision<Pow2.N4>.BitDecrement(cutoff), cutoff, MultiPrecision<Pow2.N4>.BitIncrement(cutoff),
+            }) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Erfc(x)));
+            }
+
+            // At x = 2^15 the asymptotic expansion still gives a representable positive tail.
+            MultiPrecision<Pow2.N8> finite = 32768, sum = 1, term = 1;
+            MultiPrecision<Pow2.N8> square = finite * finite;
+            for (int i = 1; i <= 6; i++) {
+                term *= -(2L * i - 1) / (2L * square);
+                sum += term;
+            }
+            MultiPrecision<Pow2.N4> expected = (MultiPrecision<Pow2.N8>.Exp(-square) * sum /
+                (finite * MultiPrecision<Pow2.N8>.Sqrt(MultiPrecision<Pow2.N8>.Pi))).Convert<Pow2.N4>();
+            Assert.IsTrue(expected > 0);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, MultiPrecision<Pow2.N4>.Erfc(32768), 2));
+        }
+
+        [TestMethod]
+        public void ErfcConvergenceTableUsesInvariantCultureTest() {
+            CultureInfo original = CultureInfo.CurrentCulture;
+            AssemblyLoadContext isolated = new(nameof(ErfcConvergenceTableUsesInvariantCultureTest), isCollectible: true);
+
+            try {
+                CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+                double expected = (double)MultiPrecision<Pow2.N4>.Erfc(8);
+
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+                // A fresh assembly forces the convergence table to initialize under this culture.
+                Assembly assembly = isolated.LoadFromAssemblyPath(typeof(MultiPrecision<>).Assembly.Location);
+                Type precision = assembly.GetType(typeof(Pow2.N4).FullName, throwOnError: true);
+                Type number = assembly.GetType(typeof(MultiPrecision<>).FullName, throwOnError: true).MakeGenericType(precision);
+                object x = number.GetMethod(nameof(MultiPrecision<Pow2.N4>.Parse), [typeof(string)]).Invoke(null, ["8"]);
+                object tail = number.GetMethod(nameof(MultiPrecision<Pow2.N4>.Erfc)).Invoke(null, [x]);
+                double actual = (double)number.GetMethod(nameof(MultiPrecision<Pow2.N4>.ToDouble)).Invoke(tail, null);
+
+                Assert.AreEqual(expected, actual);
+            }
+            finally {
+                CultureInfo.CurrentCulture = original;
+                isolated.Unload();
+            }
         }
 
         [TestMethod]

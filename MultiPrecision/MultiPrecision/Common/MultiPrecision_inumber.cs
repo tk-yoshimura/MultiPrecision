@@ -141,7 +141,7 @@ namespace MultiPrecision {
                 return true;
             }
             if (typeof(TOther) == typeof(int)) {
-                result = (TOther)(object)(int)value;
+                result = (TOther)(object)checked((int)(long)value);
                 return true;
             }
             if (typeof(TOther) == typeof(decimal)) {

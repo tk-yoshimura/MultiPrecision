@@ -119,6 +119,23 @@ namespace MultiPrecisionTest.Common {
         }
 
         [TestMethod]
+        public void EnumSumCorrectionAtFiniteRangeLimitTest() {
+            MultiPrecision<Pow2.N4> max = MultiPrecision<Pow2.N4>.MaxValue;
+            MultiPrecision<Pow2.N4> halfUlp = MultiPrecision<Pow2.N4>.Ldexp(1, max.Exponent - MultiPrecision<Pow2.N4>.Bits);
+
+            // The exact sum is a midpoint that rounds to max. Computing max + halfUlp overflows.
+            MultiPrecision<Pow2.N4>[] midpoint = [-halfUlp, max];
+            Assert.AreEqual(max, midpoint.Sum());
+            Assert.AreEqual(max / 2L, midpoint.Average());
+
+            MultiPrecision<Pow2.N4>[] cancellationFirst = [max, -max, -halfUlp];
+            Assert.AreEqual(-halfUlp, cancellationFirst.Sum());
+            Assert.AreEqual(-halfUlp / 3L, cancellationFirst.Average());
+
+            //TODO CHECK 0062: Sum([-halfUlp, max, -max]) returns zero instead of -halfUlp.
+        }
+
+        [TestMethod]
         public void EnumVarianceWithCommonOffsetTest() {
             MultiPrecision<Pow2.N4> half = MultiPrecision<Pow2.N4>.Point5;
             MultiPrecision<Pow2.N4> quarter = 0.25;

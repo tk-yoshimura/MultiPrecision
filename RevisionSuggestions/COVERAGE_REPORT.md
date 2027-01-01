@@ -72,7 +72,8 @@ Selected lines with uncovered outcomes are the unsigned-scalar zero check in `Ad
 | [0032](0032_B_B_ToString_round-the-decimal-significand-at-the-requested-precision.md) | `ToString` | Rounding at the requested decimal precision |
 | [0054](0054_C_B_Average_preserve-tiny-samples-during-rescaled-cancellation.md) | `Average` | Tiny samples lost during rescaled cancellation |
 | [0055](0055_B_B_Variance_recover-finite-results-after-an-overflowing-prefix.md) | `Variance` | Finite result after an overflowing prefix |
-| [0059](0059_C_C_Pow_classify_negative_bases_at_exponent_boundaries.md) | `Pow` | Negative bases at exponent classification boundaries |
+| [0061](0061_C_B_BesselK_preserve-finite-results-for-tiny-positive-arguments.md) | `BesselK` | NaN for tiny positive arguments with finite results |
+| [0062](0062_C_B_Sum_preserve-compensation-at-the-finite-range-limit.md) | `Sum` | Lost compensation at a finite-limit midpoint |
 
 ## Artifacts and history
 

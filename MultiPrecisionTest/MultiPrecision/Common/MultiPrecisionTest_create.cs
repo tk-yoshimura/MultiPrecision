@@ -7,6 +7,18 @@ namespace MultiPrecisionTest.Common {
     [TestClass]
     public partial class MultiPrecisionTest {
         [TestMethod]
+        public void CreateAtMantissaNormalizationBoundaryTest() {
+            ArgumentException error = Assert.ThrowsExactly<ArgumentException>(() =>
+                new MultiPrecision<Pow2.N4>(Sign.Plus, 0L, [uint.MaxValue, uint.MaxValue, uint.MaxValue, 0x7fffffffu]));
+            Assert.AreEqual("mantissa", error.ParamName);
+
+            MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
+            Assert.AreEqual(one, new MultiPrecision<Pow2.N4>(Sign.Plus, 0L, [0u, 0u, 0u, 0x80000000u]));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.BitIncrement(one),
+                new MultiPrecision<Pow2.N4>(Sign.Plus, 0L, [1u, 0u, 0u, 0x80000000u]));
+        }
+
+        [TestMethod]
         public void CreateTest() {
             Int64 min_exponent = (Int64)MultiPrecision<Pow2.N8>.ExponentMin - (Int64)MultiPrecision<Pow2.N8>.ExponentZero;
             Int64 one_exponent = min_exponent + 1;

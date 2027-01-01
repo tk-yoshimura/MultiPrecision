@@ -32,13 +32,14 @@
                 return 1 + x * x / 6;
             }
 
-            MultiPrecision<N> sinh = Sinh(x);
-
             if (IsInfinity(x)) {
                 return PositiveInfinity;
             }
+            if (x.Exponent >= LargeHyperbolicArgumentExponent && IsFinite(x)) {
+                return LargeHyperbolicMagnitude(x, divideByArgument: true);
+            }
 
-            return sinh / x;
+            return Sinh(x) / x;
         }
 
         public static MultiPrecision<N> Jinc(MultiPrecision<N> x) {
