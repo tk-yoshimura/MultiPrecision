@@ -527,5 +527,124 @@ namespace MultiPrecisionTest.Functions {
                 Console.Write("\n");
             }
         }
+
+        [TestMethod]
+        public void SinPiCosPiTableAndResidualTest() {
+            CheckPiTrigTable<Pow2.N4>();
+            CheckPiTrigTable<Pow2.N8>();
+            CheckPiTrigTable<Pow2.N32>();
+        }
+
+        private static void CheckPiTrigTable<N>() where N : struct, IConstant {
+            MultiPrecision<N> halfStep = MultiPrecision<N>.Ldexp(1, -12);
+            MultiPrecision<N> offGrid = MultiPrecision<N>.Ldexp(3, -14);
+
+            foreach (int index in new[] { 0, 1, 7, 73, 255, 511, 512, 723, 1022, 1023 }) {
+                MultiPrecision<N> node = MultiPrecision<N>.Ldexp(index, -11);
+                MultiPrecision<N> midpoint = node + halfStep;
+                foreach (MultiPrecision<N> x in new[] {
+                    node, node + offGrid, midpoint, MultiPrecision<N>.BitDecrement(midpoint), MultiPrecision<N>.BitIncrement(midpoint),
+                }) {
+                    MultiPrecision<Plus4<N>> wide = x.Convert<Plus4<N>>();
+                    MultiPrecision<N> expectedSin = PiSineTaylorReference(wide).Convert<N>();
+                    MultiPrecision<N> expectedCos = PiSineTaylorReference(MultiPrecision<Plus4<N>>.Point5 - wide).Convert<N>();
+                    (MultiPrecision<N> sin, MultiPrecision<N> cos) = MultiPrecision<N>.SinCosPi(x);
+
+                    Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expectedSin, sin, 1), $"SinPi {MultiPrecision<N>.Bits} bits, {x.ToHexcode()}");
+                    Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expectedCos, cos, 1), $"CosPi {MultiPrecision<N>.Bits} bits, {x.ToHexcode()}");
+                    Assert.AreEqual(sin, MultiPrecision<N>.SinPi(x));
+                    Assert.AreEqual(cos, MultiPrecision<N>.CosPi(x));
+                }
+            }
+        }
+
+        private static MultiPrecision<Plus4<N>> PiSineTaylorReference<N>(MultiPrecision<Plus4<N>> x) where N : struct, IConstant {
+            MultiPrecision<Plus4<N>> angle = x * MultiPrecision<Plus4<N>>.Pi;
+            MultiPrecision<Plus4<N>> negativeSquare = -(angle * angle);
+            MultiPrecision<Plus4<N>> sum = angle, term = angle;
+
+            for (long n = 2; ; n += 2) {
+                term = term * negativeSquare / (n * (n + 1));
+                MultiPrecision<Plus4<N>> next = sum + term;
+                if (next == sum) {
+                    return sum;
+                }
+                sum = next;
+            }
+        }
+
+        [TestMethod]
+        public void SinPiCosPiLargeArgumentReductionTest() {
+            int bits = MultiPrecision<Pow2.N4>.Bits;
+            MultiPrecision<Pow2.N4> even = MultiPrecision<Pow2.N4>.Ldexp(1, bits - 3), odd = even + 1L;
+            MultiPrecision<Pow2.N4> quarter = 0.25, threeQuarters = 0.75;
+            MultiPrecision<Pow2.N4> sine = MultiPrecision<Pow2.N4>.SinPi(quarter);
+            MultiPrecision<Pow2.N4> cosine = MultiPrecision<Pow2.N4>.CosPi(quarter);
+            MultiPrecision<Pow2.N4> largestOdd = MultiPrecision<Pow2.N4>.BitDecrement(MultiPrecision<Pow2.N4>.Ldexp(1, bits));
+            MultiPrecision<Pow2.N4> max = MultiPrecision<Pow2.N4>.MaxValue;
+
+            Assert.AreEqual(sine, MultiPrecision<Pow2.N4>.SinPi(even + quarter));
+            Assert.AreEqual(cosine, MultiPrecision<Pow2.N4>.CosPi(-even - quarter));
+            Assert.AreEqual(-sine, MultiPrecision<Pow2.N4>.SinPi(odd + threeQuarters));
+            Assert.AreEqual(cosine, MultiPrecision<Pow2.N4>.CosPi(odd + threeQuarters));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.MinusOne, MultiPrecision<Pow2.N4>.SinPi(odd + 0.5));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.CosPi(odd + 0.5)));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.MinusOne, MultiPrecision<Pow2.N4>.CosPi(largestOdd));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.SinPi(-largestOdd)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.SinPi(max)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.SinPi(-max)));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.One, MultiPrecision<Pow2.N4>.CosPi(max));
+        }
+
+        [TestMethod]
+        public void SinPiCosPiNonfiniteAndTinyTest() {
+            MultiPrecision<Pow2.N8> one = MultiPrecision<Pow2.N8>.One;
+            MultiPrecision<Pow2.N8> epsilon = MultiPrecision<Pow2.N8>.Epsilon;
+            MultiPrecision<Pow2.N8> half = MultiPrecision<Pow2.N8>.Point5;
+            MultiPrecision<Pow2.N8> belowHalf = MultiPrecision<Pow2.N8>.BitDecrement(half);
+            MultiPrecision<Pow2.N8> aboveHalf = MultiPrecision<Pow2.N8>.BitIncrement(half);
+
+            foreach (MultiPrecision<Pow2.N8> x in new[] {
+                MultiPrecision<Pow2.N8>.NaN, MultiPrecision<Pow2.N8>.NegativeInfinity, MultiPrecision<Pow2.N8>.PositiveInfinity,
+            }) {
+                Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(MultiPrecision<Pow2.N8>.SinPi(x)));
+                Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(MultiPrecision<Pow2.N8>.CosPi(x)));
+            }
+
+            MultiPrecision<Pow2.N8> tinySine = (epsilon.Convert<Pow2.N16>() * MultiPrecision<Pow2.N16>.Pi).Convert<Pow2.N8>();
+            Assert.AreEqual(tinySine, MultiPrecision<Pow2.N8>.SinPi(epsilon));
+            Assert.AreEqual(-tinySine, MultiPrecision<Pow2.N8>.SinPi(-epsilon));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N8>.CosPi(epsilon));
+            MultiPrecision<Pow2.N8> tinyHalfSine = (epsilon.Convert<Pow2.N16>() * (MultiPrecision<Pow2.N16>.Pi / 2)).Convert<Pow2.N8>();
+            Assert.AreEqual(tinyHalfSine, MultiPrecision<Pow2.N8>.SinHalfPi(epsilon));
+
+            MultiPrecision<Pow2.N8> expectedBelow = ((half - belowHalf).Convert<Pow2.N16>() * MultiPrecision<Pow2.N16>.Pi).Convert<Pow2.N8>();
+            MultiPrecision<Pow2.N8> expectedAbove = ((half - aboveHalf).Convert<Pow2.N16>() * MultiPrecision<Pow2.N16>.Pi).Convert<Pow2.N8>();
+            Assert.AreEqual(expectedBelow, MultiPrecision<Pow2.N8>.CosPi(belowHalf));
+            Assert.AreEqual(expectedAbove, MultiPrecision<Pow2.N8>.CosPi(aboveHalf));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N8>.SinPi(belowHalf));
+            Assert.AreEqual(one, MultiPrecision<Pow2.N8>.SinPi(aboveHalf));
+        }
+
+        [TestMethod]
+        public void SinCosPiMatchesSeparateCallsTest() {
+            MultiPrecision<Pow2.N8> epsilon = MultiPrecision<Pow2.N8>.Epsilon;
+            MultiPrecision<Pow2.N8> max = MultiPrecision<Pow2.N8>.MaxValue;
+            MultiPrecision<Pow2.N8>[] inputs = [
+                MultiPrecision<Pow2.N8>.PlusZero, MultiPrecision<Pow2.N8>.MinusZero, epsilon, -epsilon,
+                0.25, -0.5, 0.625, -0.875, 1, -1, 1.5, -2.625, max, -max,
+                MultiPrecision<Pow2.N8>.NaN, MultiPrecision<Pow2.N8>.PositiveInfinity, MultiPrecision<Pow2.N8>.NegativeInfinity,
+            ];
+
+            foreach (MultiPrecision<Pow2.N8> x in inputs) {
+                (MultiPrecision<Pow2.N8> sin, MultiPrecision<Pow2.N8> cos) = MultiPrecision<Pow2.N8>.SinCosPi(x);
+                MultiPrecision<Pow2.N8> separateSin = MultiPrecision<Pow2.N8>.SinPi(x), separateCos = MultiPrecision<Pow2.N8>.CosPi(x);
+
+                Assert.AreEqual(separateSin, sin);
+                Assert.AreEqual(separateCos, cos);
+                Assert.AreEqual(separateSin.Sign, sin.Sign);
+                Assert.AreEqual(separateCos.Sign, cos.Sign);
+            }
+        }
     }
 }

@@ -811,7 +811,7 @@ namespace MultiPrecision {
 
                 public static (MultiPrecision<N> sin, MultiPrecision<N> cos) SinCos(MultiPrecision<N> nu) {
                     if (!sincos_table.TryGetValue(nu, out (MultiPrecision<N> sin, MultiPrecision<N> cos) sincos)) {
-                        sincos = (SinPi(nu), CosPi(nu));
+                        sincos = SinCosPi(nu);
                         sincos_table[nu] = sincos;
                     }
 

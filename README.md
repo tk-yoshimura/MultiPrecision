@@ -56,6 +56,7 @@ MaxValue: &plusmn;8.808065x10^646456992
 |MultiPrecision&lt;*N*&gt;.Tan(x)|&#40;-inf,+inf&#41;|2||
 |MultiPrecision&lt;*N*&gt;.SinPi(x)|&#40;-inf,+inf&#41;|0| sin(&pi;x) |
 |MultiPrecision&lt;*N*&gt;.CosPi(x)|&#40;-inf,+inf&#41;|0| cos(&pi;x) |
+|MultiPrecision&lt;*N*&gt;.SinCosPi(x)|&#40;-inf,+inf&#41;|0| sin(&pi;x) and cos(&pi;x) together |
 |MultiPrecision&lt;*N*&gt;.TanPi(x)|&#40;-inf,+inf&#41;|1| tan(&pi;x) |
 |MultiPrecision&lt;*N*&gt;.Sinh(x)|&#40;-inf,+inf&#41;|2||
 |MultiPrecision&lt;*N*&gt;.Cosh(x)|&#40;-inf,+inf&#41;|2||
