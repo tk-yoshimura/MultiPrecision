@@ -151,6 +151,45 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void ExpAndPow10AtLargeFiniteResultScalesTest() {
+            long minExponent = MultiPrecision<Pow2.N4>.Epsilon.Exponent;
+            long maxExponent = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            MultiPrecision<Pow2.N8> ln2 = MultiPrecision<Pow2.N8>.Ln2;
+            // Evaluate ln(10) as ln(1.25) + 3*ln(2) so the reference does not use Lb10.
+            MultiPrecision<Pow2.N8> ln10 = MultiPrecision<Pow2.N8>.Log1p(0.25) + 3L * ln2;
+
+            foreach (long scale in new[] { minExponent + 1L, -(1L << 30), 1L << 30, maxExponent }) {
+                MultiPrecision<Pow2.N8> offset = scale * ln2;
+                foreach (int sample in new[] { -11, -3, 0, 3, 11, 17 }) {
+                    MultiPrecision<Pow2.N8> target = offset + MultiPrecision<Pow2.N8>.Ldexp(sample, -5);
+                    MultiPrecision<Pow2.N4> expInput = target.Convert<Pow2.N4>();
+                    MultiPrecision<Pow2.N4> pow10Input = (target / ln10).Convert<Pow2.N4>();
+                    MultiPrecision<Pow2.N4> expectedExp = ScaledExpReference(expInput.Convert<Pow2.N8>() - offset, scale);
+                    MultiPrecision<Pow2.N4> expectedPow10 = ScaledExpReference(pow10Input.Convert<Pow2.N8>() * ln10 - offset, scale);
+
+                    MultiPrecision<Pow2.N4> actualExp = MultiPrecision<Pow2.N4>.Exp(expInput);
+                    MultiPrecision<Pow2.N4> actualPow10 = MultiPrecision<Pow2.N4>.Pow10(pow10Input);
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expectedExp, actualExp, 1),
+                        $"Exp({expInput.ToHexcode()}) expected {expectedExp.ToHexcode()}, actual {actualExp.ToHexcode()}");
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expectedPow10, actualPow10, 1),
+                        $"Pow10({pow10Input.ToHexcode()}) expected {expectedPow10.ToHexcode()}, actual {actualPow10.ToHexcode()}");
+                }
+            }
+        }
+
+        private static MultiPrecision<Pow2.N4> ScaledExpReference(MultiPrecision<Pow2.N8> residual, long scale) {
+            MultiPrecision<Pow2.N8> sum = 1, term = 1;
+            for (long n = 1; ; n++) {
+                term = term * residual / n;
+                MultiPrecision<Pow2.N8> next = sum + term;
+                if (next == sum) {
+                    return MultiPrecision<Pow2.N4>.Ldexp(sum.Convert<Pow2.N4>(), scale);
+                }
+                sum = next;
+            }
+        }
+
+        [TestMethod]
         public void ExpAtOutputMidpointsNearOneTest() {
             MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
             MultiPrecision<Pow2.N4> previous = MultiPrecision<Pow2.N4>.BitDecrement(one);

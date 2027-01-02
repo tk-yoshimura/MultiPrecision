@@ -226,43 +226,29 @@ namespace MultiPrecisionTest.Functions {
         [TestMethod]
         public void InverseErfcBorderTest() {
             MultiPrecision<Pow2.N8>[] borders = [
-                0, MultiPrecision<Pow2.N8>.Point5, 1, 2
+                MultiPrecision<Pow2.N8>.Ldexp(1, -128), MultiPrecision<Pow2.N8>.Point5, 1, 2
             ];
 
             foreach (MultiPrecision<Pow2.N8> b in borders) {
-                List<MultiPrecision<Pow2.N8>> ys = [];
-
+                MultiPrecision<Pow2.N8> previous = MultiPrecision<Pow2.N8>.PositiveInfinity;
                 foreach (MultiPrecision<Pow2.N8> x in TestTool.EnumerateNeighbor(b, 8)) {
-
-                    MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.InverseErf(x);
-                    MultiPrecision<Pow2.N8> z = MultiPrecision<Pow2.N8>.Erf(y);
-
-                    Console.WriteLine(x);
-                    Console.WriteLine(x.ToHexcode());
-                    Console.WriteLine(y);
-                    Console.WriteLine(y.ToHexcode());
-                    Console.WriteLine(z);
-                    Console.WriteLine(z.ToHexcode());
-                    Console.Write("\n");
-
-                    if (MultiPrecision<Pow2.N8>.IsFinite(y) && !MultiPrecision<Pow2.N8>.IsZero(y)) {
-                        Assert.IsTrue(MultiPrecision<Pow2.N8>.NearlyEqualBits(x, z, 1));
+                    MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.InverseErfc(x);
+                    if (x > 2) {
+                        Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNaN(y));
+                        continue;
                     }
-
-                    if (MultiPrecision<Pow2.N8>.IsFinite(y)) {
-                        ys.Add(y);
+                    if (x == 2) {
+                        Assert.IsTrue(MultiPrecision<Pow2.N8>.IsNegativeInfinity(y));
                     }
+                    else {
+                        Assert.IsTrue(MultiPrecision<Pow2.N8>.IsFinite(y), $"InverseErfc({x.ToHexcode()}) must be finite.");
+                        MultiPrecision<Pow2.N8> roundTrip = MultiPrecision<Pow2.N8>.Erfc(y);
+                        Assert.IsTrue(MultiPrecision<Pow2.N8>.NearlyEqualBits(x, roundTrip, 8),
+                            $"Round-trip input {x.ToHexcode()}, result {roundTrip.ToHexcode()}");
+                    }
+                    Assert.IsTrue(y <= previous, $"InverseErfc must be nonincreasing at {x.ToHexcode()}.");
+                    previous = y;
                 }
-
-                if (b != 2) {
-                    if (b != 1) {
-                        TestTool.NearlyNeighbors(ys, 2);
-                    }
-                    TestTool.SmoothnessSatisfied(ys, 1);
-                    TestTool.MonotonicitySatisfied(ys);
-                }
-
-                Console.Write("\n");
             }
         }
 

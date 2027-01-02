@@ -86,6 +86,25 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void Pow2AtAdjacentRepresentableRangeBoundariesTest() {
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            MultiPrecision<Pow2.N4> min = epsilon.Exponent;
+            MultiPrecision<Pow2.N4> max = MultiPrecision<Pow2.N4>.MaxValue.Exponent + 1L;
+
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Pow2(MultiPrecision<Pow2.N4>.BitDecrement(min))));
+            Assert.AreEqual(epsilon, MultiPrecision<Pow2.N4>.Pow2(min));
+            MultiPrecision<Pow2.N4> firstFinite = MultiPrecision<Pow2.N4>.Pow2(MultiPrecision<Pow2.N4>.BitIncrement(min));
+            Assert.IsTrue(firstFinite > epsilon);
+            Assert.AreEqual(epsilon.Exponent, firstFinite.Exponent);
+
+            MultiPrecision<Pow2.N4> lastFinite = MultiPrecision<Pow2.N4>.Pow2(MultiPrecision<Pow2.N4>.BitDecrement(max));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsFinite(lastFinite));
+            Assert.AreEqual(MultiPrecision<Pow2.N4>.MaxValue.Exponent, lastFinite.Exponent);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Pow2(max)));
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Pow2(MultiPrecision<Pow2.N4>.BitIncrement(max))));
+        }
+
+        [TestMethod]
         public void Pow2UnnormalValueTest() {
             MultiPrecision<Pow2.N8> y = MultiPrecision<Pow2.N8>.Pow2(MultiPrecision<Pow2.N8>.NaN);
 
