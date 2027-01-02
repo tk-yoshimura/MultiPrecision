@@ -2,7 +2,7 @@
 
 ## Issue details
 
-At `Pow2.N4`, [Erfc](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_erf.cs#L45) failed to return positive zero for `MaxValue`. In the continued fraction the square overflows, and the resulting infinite numerator and denominator generate NaN. The positive tail is below the representable range. For `x >= 2^16`, the bound `0 < erfc(x) < exp(-x*x)` already places the result below the minimum exponent. [DLMF 7.8.1–2](https://dlmf.nist.gov/7.8)
+At `Pow2.N4`, [Erfc](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_erf.cs#L46) failed to return positive zero for `MaxValue`. In the continued fraction the square overflows, and the resulting infinite numerator and denominator generate NaN. The positive tail is below the representable range. For `x >= 2^16`, the bound `0 < erfc(x) < exp(-x*x)` already places the result below the minimum exponent. [DLMF 7.8.1–2](https://dlmf.nist.gov/7.8)
 
 ## Issue level C
 

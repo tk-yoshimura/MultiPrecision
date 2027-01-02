@@ -256,15 +256,6 @@ namespace MultiPrecisionTest.Functions {
                 Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Sinhc(x), $"x={x.ToHexcode()}");
                 Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Sinhc(-x), $"x={(-x).ToHexcode()}");
             }
-
-            MultiPrecision<Pow2.N4> dispatch = MultiPrecision<Pow2.N4>.Ldexp(1, 30);
-            foreach (MultiPrecision<Pow2.N4> x in new[] {
-                MultiPrecision<Pow2.N4>.BitDecrement(dispatch), dispatch, MultiPrecision<Pow2.N4>.BitIncrement(dispatch),
-            }) {
-                MultiPrecision<Pow2.N8> wide = x.Convert<Pow2.N8>();
-                MultiPrecision<Pow2.N4> expected = (MultiPrecision<Pow2.N8>.Exp(wide) / (2L * wide)).Convert<Pow2.N4>();
-                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, MultiPrecision<Pow2.N4>.Sinhc(x), 2));
-            }
         }
 
         [TestMethod]

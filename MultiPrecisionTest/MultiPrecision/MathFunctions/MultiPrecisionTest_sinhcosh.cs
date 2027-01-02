@@ -85,7 +85,6 @@ namespace MultiPrecisionTest.Functions {
             MultiPrecision<Pow2.N8> logScale = (maxExponent + 1) * MultiPrecision<Pow2.N8>.Ln2;
             MultiPrecision<Pow2.N4> finite = (logScale + 0.25).Convert<Pow2.N4>();
             MultiPrecision<Pow2.N4> cutoff = (logScale + MultiPrecision<Pow2.N8>.Ln2).Convert<Pow2.N4>();
-            MultiPrecision<Pow2.N4> dispatch = MultiPrecision<Pow2.N4>.Ldexp(1, 30);
             Func<MultiPrecision<Pow2.N4>, MultiPrecision<Pow2.N4>> evaluate = sinh ? MultiPrecision<Pow2.N4>.Sinh : MultiPrecision<Pow2.N4>.Cosh;
             MultiPrecision<Pow2.N4> infinity = MultiPrecision<Pow2.N4>.PositiveInfinity;
 
@@ -102,12 +101,38 @@ namespace MultiPrecisionTest.Functions {
                 Assert.AreEqual(expected, evaluate(x), $"x={x.ToHexcode()}");
                 Assert.AreEqual(sinh ? -expected : expected, evaluate(-x), $"x={(-x).ToHexcode()}");
             }
+        }
 
-            foreach (MultiPrecision<Pow2.N4> x in new[] {
-                MultiPrecision<Pow2.N4>.BitDecrement(dispatch), dispatch, MultiPrecision<Pow2.N4>.BitIncrement(dispatch),
-            }) {
-                MultiPrecision<Pow2.N4> expected = (MultiPrecision<Pow2.N8>.Exp(x.Convert<Pow2.N8>()) / 2L).Convert<Pow2.N4>();
-                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, evaluate(x), 2));
+        [TestMethod]
+        public void HyperbolicFunctionsAtPrecisionDependentCutoffTest() {
+            // The exact cutoff is 355 * (working bits + 2) / 1024, with 64 working guard bits.
+            CheckHyperbolicCutoff<Pow2.N4>(67.255859375);
+            CheckHyperbolicCutoff<Pow2.N8>(111.630859375);
+        }
+
+        private static void CheckHyperbolicCutoff<N>(MultiPrecision<N> cutoff) where N : struct, IConstant {
+            foreach (MultiPrecision<N> x in new[] { MultiPrecision<N>.BitDecrement(cutoff), cutoff, MultiPrecision<N>.BitIncrement(cutoff) }) {
+                MultiPrecision<Pow2.N16> wide = x.Convert<Pow2.N16>();
+                MultiPrecision<Pow2.N16> positive = MultiPrecision<Pow2.N16>.Exp(wide);
+                MultiPrecision<Pow2.N16> negative = MultiPrecision<Pow2.N16>.Exp(-wide);
+                MultiPrecision<Pow2.N16> sinh = (positive - negative) / 2L;
+                MultiPrecision<N> expectedSinh = sinh.Convert<N>();
+                MultiPrecision<N> expectedCosh = ((positive + negative) / 2L).Convert<N>();
+                MultiPrecision<N> expectedSinhc = (sinh / wide).Convert<N>();
+
+                (string Function, MultiPrecision<N> Expected, MultiPrecision<N> Actual)[] results = [
+                    ("Sinh", expectedSinh, MultiPrecision<N>.Sinh(x)),
+                    ("Sinh", -expectedSinh, MultiPrecision<N>.Sinh(-x)),
+                    ("Cosh", expectedCosh, MultiPrecision<N>.Cosh(x)),
+                    ("Cosh", expectedCosh, MultiPrecision<N>.Cosh(-x)),
+                    ("Sinhc", expectedSinhc, MultiPrecision<N>.Sinhc(x)),
+                    ("Sinhc", expectedSinhc, MultiPrecision<N>.Sinhc(-x)),
+                ];
+
+                foreach ((string function, MultiPrecision<N> expected, MultiPrecision<N> actual) in results) {
+                    bool matches = x < cutoff ? MultiPrecision<N>.NearlyEqualBits(expected, actual, 2) : expected == actual;
+                    Assert.IsTrue(matches, $"{function}, bits={MultiPrecision<N>.Bits}, |x|={x.ToHexcode()}");
+                }
             }
         }
 

@@ -2,7 +2,7 @@
 
 ## Issue details
 
-At `Pow2.N4`, [Erf](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_erf.cs#L10) returned positive zero for negative zero. Its zero branch discarded the input sign before the odd-function path. The integral definition gives an odd function with positive slope at zero, and the signed-zero convention preserves the input sign as in `InverseErf`. [DLMF 7.2.1](https://dlmf.nist.gov/7.2.E1)
+At `Pow2.N4`, [Erf](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_erf.cs#L11) returned positive zero for negative zero. Its zero branch discarded the input sign before the odd-function path. The integral definition gives an odd function with positive slope at zero, and the signed-zero convention preserves the input sign as in `InverseErf`. [DLMF 7.2.1](https://dlmf.nist.gov/7.2.E1)
 
 ## Issue level C
 

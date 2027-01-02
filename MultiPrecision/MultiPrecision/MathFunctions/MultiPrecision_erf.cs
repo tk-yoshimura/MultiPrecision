@@ -1,6 +1,7 @@
 ﻿using MultiPrecision.Properties;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 
 namespace MultiPrecision {
@@ -232,7 +233,7 @@ namespace MultiPrecision {
                 throw new FormatException();
             }
 
-            bits = header.Skip(1).Select((str) => int.Parse(str)).ToArray();
+            bits = header.Skip(1).Select((str) => int.Parse(str, CultureInfo.InvariantCulture)).ToArray();
 
             for (int i = 1; i < bits.Length; i++) {
                 if (bits[i - 1] >= bits[i]) {
@@ -251,8 +252,8 @@ namespace MultiPrecision {
                     throw new FormatException();
                 }
 
-                double z = double.Parse(row[0]);
-                int[] n = row.Skip(1).Select((str) => int.Parse(str)).ToArray();
+                double z = double.Parse(row[0], CultureInfo.InvariantCulture);
+                int[] n = row.Skip(1).Select((str) => int.Parse(str, CultureInfo.InvariantCulture)).ToArray();
 
                 if (zs.Count > 0 && zs.Last() >= z) {
                     throw new FormatException();
