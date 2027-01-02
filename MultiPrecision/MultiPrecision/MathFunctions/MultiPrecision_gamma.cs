@@ -5,10 +5,6 @@ using System.Diagnostics;
 namespace MultiPrecision {
 
     public sealed partial class MultiPrecision<N> {
-
-        // Below 2^26, x*log2(x) is below the maximum finite binary exponent.
-        private const int GammaLargeArgumentExponent = 26;
-
         public static MultiPrecision<N> Gamma(MultiPrecision<N> x) {
             if (IsNaN(x) || (x.Sign == Sign.Minus && !IsFinite(x))) {
                 return NaN;
@@ -22,8 +18,8 @@ namespace MultiPrecision {
             }
 
             // Select the large path when either x or its reflected argument 1-x reaches the cutoff.
-            if (x.Exponent >= GammaLargeArgumentExponent ||
-                (x.Exponent == GammaLargeArgumentExponent - 1 && x <= 1L - (1L << GammaLargeArgumentExponent))) {
+            if (x.Exponent >= Consts.Gamma.LargeArgumentExponent ||
+                (x.Exponent == Consts.Gamma.LargeArgumentExponent - 1 && x <= 1L - (1L << Consts.Gamma.LargeArgumentExponent))) {
                 return GammaAtLargeArgument(x);
             }
 
@@ -118,7 +114,7 @@ namespace MultiPrecision {
 
                 return y;
             }
-            if (x.Exponent >= GammaLargeArgumentExponent) {
+            if (x.Exponent >= Consts.Gamma.LargeArgumentExponent) {
                 return LogGammaStirling(x.Convert<Plus2<N>>()).Convert<N>();
             }
 
@@ -196,6 +192,9 @@ namespace MultiPrecision {
         private static partial class Consts {
             public static class Gamma {
                 public static MultiPrecision<N> Threshold { private set; get; }
+
+                // Below 2^26, x*log2(x) is below the maximum finite binary exponent.
+                public const int LargeArgumentExponent = 26;
 
                 static Gamma() {
                     Threshold = Length switch {

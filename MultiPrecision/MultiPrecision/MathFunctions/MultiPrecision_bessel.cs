@@ -5,9 +5,6 @@ namespace MultiPrecision {
 
     public sealed partial class MultiPrecision<N> {
 
-        private const int BesselThreeHalvesSeriesExponent = -8;
-        private const int BesselILargeArgumentExponent = 30;
-
         public static MultiPrecision<N> BesselJ(MultiPrecision<N> nu, MultiPrecision<N> x) {
             if (Abs(nu) > 64) {
                 throw new ArgumentOutOfRangeException(
@@ -43,7 +40,7 @@ namespace MultiPrecision {
             if (nu - Point5 == Floor(nu)) {
                 long n = (long)Floor(nu);
 
-                if (n == 1 && x.Exponent < BesselThreeHalvesSeriesExponent) {
+                if (n == 1 && x.Exponent < Consts.Bessel.ThreeHalvesSeriesExponent) {
                     if (IsZero(x)) {
                         return Zero;
                     }
@@ -198,14 +195,14 @@ namespace MultiPrecision {
                 return BesselI(Abs(nu), x);
             }
 
-            if (x.Exponent >= BesselILargeArgumentExponent) {
+            if (x.Exponent >= Consts.Bessel.LargeArgumentExponent) {
                 return BesselILimit(nu, x);
             }
 
             if (nu - Point5 == Floor(nu)) {
                 long n = (long)Floor(nu);
 
-                if (n == 1 && x.Exponent < BesselThreeHalvesSeriesExponent) {
+                if (n == 1 && x.Exponent < Consts.Bessel.ThreeHalvesSeriesExponent) {
                     // cosh(x) - sinh(x)/x has the same cancellation as J_(3/2).
                     return BesselINearZero(nu, x);
                 }
@@ -604,7 +601,7 @@ namespace MultiPrecision {
                 }
             }
 
-            if (z.Exponent >= BesselILargeArgumentExponent) {
+            if (z.Exponent >= Consts.Bessel.LargeArgumentExponent) {
                 // Combine the exponential and its scaling factor before applying the exponent range.
                 MultiPrecision<Plus4<N>> exponent = z_ex * MultiPrecision<Plus4<N>>.LbE + MultiPrecision<Plus4<N>>.Log2(x)
                     - (MultiPrecision<Plus4<N>>.Log2(2 * MultiPrecision<Plus4<N>>.Pi) + MultiPrecision<Plus4<N>>.Log2(z_ex)) / 2;
@@ -818,6 +815,9 @@ namespace MultiPrecision {
             }
 
             public static class Bessel {
+                public const int ThreeHalvesSeriesExponent = -8;
+                public const int LargeArgumentExponent = 30;
+
                 private static readonly ConcurrentDictionary<MultiPrecision<N>, BesselNearZeroCoef> nearzero_table = [];
                 private static readonly ConcurrentDictionary<MultiPrecision<N>, BesselLimitCoef> limit_table = [];
 
