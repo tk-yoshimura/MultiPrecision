@@ -80,6 +80,12 @@
         }
 
         private static MultiPrecision<N> InverseErfcRootFinding(MultiPrecision<N> x) {
+            // Halley's correction forms products of quantities on the scale of x.
+            // Switch to a normalized residual well before those products can underflow.
+            if (x.Exponent <= Epsilon.Exponent / 4) {
+                return InverseErfcScaledRootFinding(x);
+            }
+
             MultiPrecision<N> s = 2 / Sqrt(Pi);
 
             MultiPrecision<N> z0;
@@ -109,6 +115,27 @@
             MultiPrecision<N> y = MultiPrecisionUtil.HalleyRootFinding(z0, erfc, derfc, break_overshoot: true);
 
             return y;
+        }
+
+        private static MultiPrecision<N> InverseErfcScaledRootFinding(MultiPrecision<N> x) {
+            MultiPrecision<Plus4<N>> logTarget = MultiPrecision<Plus4<N>>.Log(x.Convert<Plus4<N>>());
+            MultiPrecision<Plus4<N>> c = Consts.Erf.C;
+            MultiPrecision<Plus4<N>> leading = MultiPrecision<Plus4<N>>.Sqrt(-logTarget);
+            MultiPrecision<Plus4<N>> start = MultiPrecision<Plus4<N>>.Sqrt(-logTarget + MultiPrecision<Plus4<N>>.Log(c / leading));
+
+            MultiPrecision<Plus4<N>> Residual(MultiPrecision<Plus4<N>> z) {
+                MultiPrecision<Plus4<N>> square = z * z;
+                MultiPrecision<Plus4<N>> ratio = ErfcContinuedFractionRatio(square, Bits + 8L);
+                MultiPrecision<Plus4<N>> decay = MultiPrecision<Plus4<N>>.Exp(-square - logTarget);
+                return (z * c * ratio) * decay - 1;
+            }
+
+            (MultiPrecision<Plus4<N>>, MultiPrecision<Plus4<N>>) Derivatives(MultiPrecision<Plus4<N>> z) {
+                MultiPrecision<Plus4<N>> d1 = -2 * c * MultiPrecision<Plus4<N>>.Exp(-z * z - logTarget);
+                return (d1, -2 * z * d1);
+            }
+
+            return MultiPrecisionUtil.HalleyRootFinding(start, Residual, Derivatives, break_overshoot: true).Convert<N>();
         }
     }
 }

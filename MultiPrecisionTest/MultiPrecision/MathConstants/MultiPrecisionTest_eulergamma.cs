@@ -36,5 +36,13 @@ namespace MultiPrecisionTest.Constants {
 
             Console.WriteLine(MultiPrecision<Pow2.N1024>.EulerGamma.ToHexcode());
         }
+
+        [TestMethod]
+        public void EulerGammaTableBoundaryTest() {
+            Assert.AreEqual(0.57721566490153286, (double)MultiPrecision<N1040>.EulerGamma);
+            ArgumentOutOfRangeException exception = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+                _ = MultiPrecision<Plus1<N1040>>.EulerGamma);
+            Assert.AreEqual("Length", exception.ParamName);
+        }
     }
 }

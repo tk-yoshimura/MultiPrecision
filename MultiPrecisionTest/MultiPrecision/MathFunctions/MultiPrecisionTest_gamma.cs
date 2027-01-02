@@ -866,6 +866,183 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void GammaFamilyAtLanczosStirlingBoundaryTest() {
+            AssertGammaFamilyAtStirlingThreshold<Pow2.N4>(16);
+            AssertGammaFamilyAtStirlingThreshold<Pow2.N8>(32);
+        }
+
+        private static void AssertGammaFamilyAtStirlingThreshold<N>(int threshold) where N : struct, IConstant {
+            MultiPrecision<Plus2<N>> factorial = 1;
+            MultiPrecision<Plus2<N>> digamma = -MultiPrecision<Plus2<N>>.EulerGamma;
+            MultiPrecision<Plus2<N>> trigamma = MultiPrecision<Plus2<N>>.Square(MultiPrecision<Plus2<N>>.Pi) / 6;
+            for (long k = 1; k < threshold; k++) {
+                factorial *= k;
+                digamma += MultiPrecision<Plus2<N>>.One / k;
+                trigamma -= MultiPrecision<Plus2<N>>.One / (k * k);
+            }
+
+            MultiPrecision<Plus2<N>> logFactorial = MultiPrecision<Plus2<N>>.Log(factorial);
+            foreach (MultiPrecision<N> x in TestTool.EnumerateNeighbor<N>(threshold, 1)) {
+                // At adjacent representable inputs, the quadratic and later terms are below output precision.
+                MultiPrecision<Plus2<N>> offset = x.Convert<Plus2<N>>() - threshold;
+                MultiPrecision<N> expectedGamma = (factorial * (1 + digamma * offset)).Convert<N>();
+                MultiPrecision<N> expectedLogGamma = (logFactorial + digamma * offset).Convert<N>();
+                MultiPrecision<N> expectedDigamma = (digamma + trigamma * offset).Convert<N>();
+
+                Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expectedGamma, MultiPrecision<N>.Gamma(x), 2), x.ToHexcode());
+                Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expectedLogGamma, MultiPrecision<N>.LogGamma(x), 2), x.ToHexcode());
+                Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expectedDigamma, MultiPrecision<N>.Digamma(x), 2), x.ToHexcode());
+            }
+        }
+
+        [TestMethod]
+        public void GammaFamilyRejectsPrecisionAboveMaximumTest() {
+            AssertGammaPrecisionLimit(() => MultiPrecision<Plus1<Pow2.N256>>.Gamma(3));
+            AssertGammaPrecisionLimit(() => MultiPrecision<Plus1<Pow2.N256>>.Gamma(1L << 26));
+            AssertGammaPrecisionLimit(() => MultiPrecision<Plus1<Pow2.N256>>.LogGamma(3));
+            AssertGammaPrecisionLimit(() => MultiPrecision<Plus1<Pow2.N256>>.Digamma(3));
+        }
+
+        private static void AssertGammaPrecisionLimit(Func<MultiPrecision<Plus1<Pow2.N256>>> evaluate) {
+            TypeInitializationException exception = Assert.ThrowsExactly<TypeInitializationException>(() => _ = evaluate());
+            Assert.IsInstanceOfType<ArgumentOutOfRangeException>(exception.InnerException);
+            Assert.AreEqual("Length", ((ArgumentOutOfRangeException)exception.InnerException).ParamName);
+        }
+
+        [TestMethod]
+        public void LogGammaAtStirlingCorrectionUnderflowTest() {
+            // The second series term in SterlingTerm is -1/(360*x^2), with exponent -2*e-9 at x=2^e.
+            long last = -(MultiPrecision<Pow2.N4>.Epsilon.Exponent + 9) / 2;
+            foreach (long exponent in new[] { last - 1, last, last + 1 }) {
+                MultiPrecision<Pow2.N4> x = MultiPrecision<Pow2.N4>.Ldexp(1, exponent);
+                MultiPrecision<Pow2.N8> wx = x.Convert<Pow2.N8>();
+                // At this scale the terms after x*(log(x)-1) are below output precision.
+                MultiPrecision<Pow2.N4> expected = (wx * (exponent * MultiPrecision<Pow2.N8>.Ln2 - 1)).Convert<Pow2.N4>();
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.LogGamma(x), $"exponent {exponent}");
+            }
+        }
+
+        [TestMethod]
+        public void LogGammaAtSmallestPositiveInputsTest() {
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            MultiPrecision<Pow2.N4> nextBinade = MultiPrecision<Pow2.N4>.Ldexp(epsilon, 1);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.Gamma(epsilon)));
+
+            foreach (MultiPrecision<Pow2.N4> x in new[] {
+                epsilon, MultiPrecision<Pow2.N4>.BitIncrement(epsilon), MultiPrecision<Pow2.N4>.BitDecrement(nextBinade),
+                nextBinade, MultiPrecision<Pow2.N4>.BitIncrement(nextBinade),
+            }) {
+                MultiPrecision<Pow2.N4> expected = (-MultiPrecision<Pow2.N8>.Log(x.Convert<Pow2.N8>())).Convert<Pow2.N4>();
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.LogGamma(x), x.ToHexcode());
+            }
+        }
+
+        [TestMethod]
+        [DataRow(1, -1)]
+        [DataRow(1, 1)]
+        [DataRow(2, -1)]
+        [DataRow(2, 1)]
+        public void LogGammaNearTaylorCutoffTest(int root, int sign) {
+            int cutoffExponent = -MultiPrecision<Pow2.N4>.Bits / 8;
+            foreach (int exponent in new[] { cutoffExponent, cutoffExponent + 1 }) {
+                MultiPrecision<Pow2.N4> cutoff = root + MultiPrecision<Pow2.N4>.Ldexp(sign, exponent);
+                foreach (MultiPrecision<Pow2.N4> x in TestTool.EnumerateNeighbor(cutoff, 1)) {
+                    // The N8 input is outside its Taylor interval and uses the higher-precision Lanczos formula.
+                    MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N8>.LogGamma(x.Convert<Pow2.N8>()).Convert<Pow2.N4>();
+                    MultiPrecision<Pow2.N4> actual = MultiPrecision<Pow2.N4>.LogGamma(x);
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, actual, 2),
+                        $"input {x.ToHexcode()}, expected {expected.ToHexcode()}, actual {actual.ToHexcode()}");
+                }
+            }
+        }
+
+        [TestMethod]
+        [DataRow(86181406.25)]
+        [DataRow(86181406.75)]
+        [DataRow(86181406.875)]
+        [DataRow(-86181405.875)]
+        [DataRow(-86181406.000244140625)]
+        [DataRow(-86181406.5)]
+        [DataRow(-86181407.5)]
+        public void GammaAtFiniteRangeLimitsTest(double input) {
+            AssertGammaAtLargeArgument(input);
+        }
+
+        [TestMethod]
+        public void GammaAtLogScalingCutoffTest() {
+            MultiPrecision<Pow2.N4> cutoff = MultiPrecision<Pow2.N4>.Ldexp(1, 26);
+            foreach (MultiPrecision<Pow2.N4> x in TestTool.EnumerateNeighbor(cutoff, 1)) {
+                AssertGammaAtLargeArgument(x);
+            }
+
+            MultiPrecision<Pow2.N4> reflectedCutoff = 1 - cutoff;
+            foreach (MultiPrecision<Pow2.N4> x in TestTool.EnumerateNeighbor(reflectedCutoff, 1)) {
+                if (x == reflectedCutoff) {
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNaN(MultiPrecision<Pow2.N4>.Gamma(x)));
+                }
+                else {
+                    AssertGammaAtLargeArgument(x);
+                }
+            }
+
+            AssertGammaAtLargeArgument(-MultiPrecision<Pow2.N4>.BitDecrement(cutoff));
+        }
+
+        private static void AssertGammaAtLargeArgument(MultiPrecision<Pow2.N4> x) {
+            MultiPrecision<Pow2.N8> z = x.Convert<Pow2.N8>();
+            MultiPrecision<Pow2.N8> logMagnitude;
+            Sign sign = Sign.Plus;
+            long scale = MultiPrecision<Pow2.N4>.MaxValue.Exponent + 1;
+            if (x.Sign == Sign.Minus) {
+                MultiPrecision<Pow2.N8> sine = MultiPrecision<Pow2.N8>.SinPi(z);
+                sign = sine.Sign;
+                logMagnitude = MultiPrecision<Pow2.N8>.Log(MultiPrecision<Pow2.N8>.Pi / MultiPrecision<Pow2.N8>.Abs(sine))
+                    - LargeStirlingLogReference(1 - z);
+                scale = MultiPrecision<Pow2.N4>.Epsilon.Exponent;
+            }
+            else {
+                logMagnitude = LargeStirlingLogReference(z);
+            }
+
+            MultiPrecision<Pow2.N8> scaled = MultiPrecision<Pow2.N8>.Exp(logMagnitude - scale * MultiPrecision<Pow2.N8>.Ln2);
+            MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N8>.Ldexp(scaled, scale).Convert<Pow2.N4>();
+            if (sign == Sign.Minus) {
+                expected = -expected;
+            }
+
+            MultiPrecision<Pow2.N4> actual = MultiPrecision<Pow2.N4>.Gamma(x);
+            Assert.AreEqual(expected.Sign, actual.Sign);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, actual, 2),
+                $"input {x.ToHexcode()}, expected {expected.ToHexcode()}, actual {actual.ToHexcode()}");
+        }
+
+        private static MultiPrecision<Pow2.N8> LargeStirlingLogReference(MultiPrecision<Pow2.N8> x) {
+            // The first omitted Stirling term is below 2^-240 for the tested arguments.
+            MultiPrecision<Pow2.N8> inv = 1 / x, square = inv * inv;
+            MultiPrecision<Pow2.N8> correction = inv * (MultiPrecision<Pow2.N8>.One / 12
+                + square * (-MultiPrecision<Pow2.N8>.One / 360
+                + square * (MultiPrecision<Pow2.N8>.One / 1260 - square / 1680)));
+            return (x - MultiPrecision<Pow2.N8>.Point5) * MultiPrecision<Pow2.N8>.Log(x) - x
+                + MultiPrecision<Pow2.N8>.Log(2 * MultiPrecision<Pow2.N8>.Pi) / 2 + correction;
+        }
+
+        [TestMethod]
+        [DataRow(-1.5)]
+        [DataRow(-0.5)]
+        [DataRow(0.5)]
+        public void LogGammaAtUpperFiniteRangeTest(double shift) {
+            long scale = MultiPrecision<Pow2.N4>.MaxValue.Exponent + 1;
+            MultiPrecision<Pow2.N8> limitLog = scale * MultiPrecision<Pow2.N8>.Ln2;
+            MultiPrecision<Pow2.N8> divisor = limitLog - MultiPrecision<Pow2.N8>.Log(limitLog) + shift;
+            MultiPrecision<Pow2.N4> x = MultiPrecision<Pow2.N8>.Ldexp(1 / divisor, scale).Convert<Pow2.N4>();
+            MultiPrecision<Pow2.N8> z = x.Convert<Pow2.N8>();
+            // Scale before multiplying, since log(x)*x can overflow even when log(Gamma(x)) fits.
+            MultiPrecision<Pow2.N8> reduced = MultiPrecision<Pow2.N8>.Ldexp(z, -scale) * (MultiPrecision<Pow2.N8>.Log(z) - 1);
+            MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N8>.Ldexp(reduced, scale).Convert<Pow2.N4>();
+            Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.LogGamma(x));
+        }
+
+        [TestMethod]
         public void LogGammaUnnormalValueTest() {
             MultiPrecision<Pow2.N8>[] nans = [
                 MultiPrecision<Pow2.N8>.NaN,

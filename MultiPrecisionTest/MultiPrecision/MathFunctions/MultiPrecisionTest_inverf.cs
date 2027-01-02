@@ -279,6 +279,75 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void InverseErfAtTaylorDispatchTest() {
+            MultiPrecision<Pow2.N4> cutoff = MultiPrecision<Pow2.N4>.Ldexp(1, 1 - MultiPrecision<Pow2.N4>.Bits / 4);
+            foreach (MultiPrecision<Pow2.N4> x in TestTool.EnumerateNeighbor(cutoff, 1)) {
+                MultiPrecision<Pow2.N8> wide = x.Convert<Pow2.N8>();
+                MultiPrecision<Pow2.N8> w = MultiPrecision<Pow2.N8>.Pi * wide * wide;
+                // After the fifth-order term the relative remainder is O(x^6).
+                MultiPrecision<Pow2.N4> expected = (wide * MultiPrecision<Pow2.N8>.Sqrt(MultiPrecision<Pow2.N8>.Pi) / 2
+                    * (1 + w / 12 + 7 * w * w / 480)).Convert<Pow2.N4>();
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, MultiPrecision<Pow2.N4>.InverseErf(x), 2), x.ToHexcode());
+                Assert.AreEqual(-MultiPrecision<Pow2.N4>.InverseErf(x), MultiPrecision<Pow2.N4>.InverseErf(-x));
+            }
+        }
+
+        [TestMethod]
+        [DataRow(-1_200_000_000L, false)]
+        [DataRow(-2_147_483_647L, false)]
+        [DataRow(-2_147_483_647L, true)]
+        public void InverseErfcAtSmallestProbabilitiesTest(long exponent, bool next) {
+            MultiPrecision<Pow2.N4> p = MultiPrecision<Pow2.N4>.Ldexp(1, exponent);
+            if (next) {
+                p = MultiPrecision<Pow2.N4>.BitIncrement(p);
+            }
+
+            AssertInverseErfcTail(p);
+            AssertInverseErfcTail(p.Convert<Pow2.N8>());
+        }
+
+        [TestMethod]
+        public void InverseErfcAtScaledSolverBoundaryTest() {
+            long cutoffExponent = MultiPrecision<Pow2.N4>.Epsilon.Exponent / 4;
+            MultiPrecision<Pow2.N4> cutoff = MultiPrecision<Pow2.N4>.Ldexp(1, cutoffExponent + 1);
+            foreach (MultiPrecision<Pow2.N4> p in TestTool.EnumerateNeighbor(cutoff, 1)) {
+                AssertInverseErfcTail(p);
+                AssertInverseErfcTail(p.Convert<Pow2.N8>());
+            }
+        }
+
+        private static void AssertInverseErfcTail<N>(MultiPrecision<N> p) where N : struct, IConstant {
+            MultiPrecision<N> expected = InverseErfcAsymptoticReference(p.Convert<Pow2.N16>()).Convert<N>();
+            MultiPrecision<N> actual = MultiPrecision<N>.InverseErfc(p);
+            Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expected, actual, 2),
+                $"input {p.ToHexcode()}, expected {expected.ToHexcode()}, actual {actual.ToHexcode()}");
+        }
+
+        private static MultiPrecision<Pow2.N16> InverseErfcAsymptoticReference(MultiPrecision<Pow2.N16> p) {
+            MultiPrecision<Pow2.N16> target = MultiPrecision<Pow2.N16>.Log(p);
+            MultiPrecision<Pow2.N16> x = MultiPrecision<Pow2.N16>.Sqrt(-target);
+            for (int i = 0; i < 12; i++) {
+                MultiPrecision<Pow2.N16> residual = -x * x - target
+                    + MultiPrecision<Pow2.N16>.Log(ScaledErfcAsymptoticReference(x));
+                // Over the tested range, -2*x approximates the log derivative with relative error below 2^-29.
+                x += residual / (2 * x);
+            }
+
+            return x;
+        }
+
+        private static MultiPrecision<Pow2.N16> ScaledErfcAsymptoticReference(MultiPrecision<Pow2.N16> x) {
+            // At the tested arguments the first omitted term is below 2^-400.
+            MultiPrecision<Pow2.N16> inv = 1 / (2 * x * x), sum = 1, term = 1;
+            for (long k = 1; k <= 16; k++) {
+                term *= -(2 * k - 1) * inv;
+                sum += term;
+            }
+
+            return sum / (x * MultiPrecision<Pow2.N16>.Sqrt(MultiPrecision<Pow2.N16>.Pi));
+        }
+
+        [TestMethod]
         public void InverseErfcUnnormalValueTest() {
             MultiPrecision<Pow2.N8> z = MultiPrecision<Pow2.N8>.InverseErfc(0);
             MultiPrecision<Pow2.N8> p2 = MultiPrecision<Pow2.N8>.InverseErfc(2);

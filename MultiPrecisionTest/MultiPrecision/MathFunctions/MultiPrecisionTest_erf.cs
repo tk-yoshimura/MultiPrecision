@@ -654,6 +654,60 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void ErfAndErfcReportUnsupportedPrecisionTest() {
+            AssertErfPrecisionLimit(() => MultiPrecision<Plus1<Plus4<Pow2.N256>>>.Erf(1));
+            AssertErfPrecisionLimit(() => MultiPrecision<Plus1<Plus4<Pow2.N256>>>.Erfc(8));
+        }
+
+        private static void AssertErfPrecisionLimit(Func<MultiPrecision<Plus1<Plus4<Pow2.N256>>>> evaluate) {
+            TypeInitializationException exception = Assert.ThrowsExactly<TypeInitializationException>(() => _ = evaluate());
+            Assert.IsInstanceOfType<ArgumentOutOfRangeException>(exception.InnerException);
+            Assert.AreEqual("N", ((ArgumentOutOfRangeException)exception.InnerException).ParamName);
+        }
+
+        [TestMethod]
+        [DataRow(9.234375)]
+        [DataRow(9.25)]
+        [DataRow(9.265625)]
+        [DataRow(9.28125)]
+        public void ErfcRoundsNegativeArgumentsNearTwoTest(double magnitude) {
+            MultiPrecision<Pow2.N4> expected = (1 + ErfTaylorReference((MultiPrecision<Pow2.N4>)magnitude)).Convert<Pow2.N4>();
+            MultiPrecision<Pow2.N4> actual = MultiPrecision<Pow2.N4>.Erfc(-magnitude);
+            Assert.AreEqual(expected, actual, $"Expected {expected.ToHexcode()}, actual {actual.ToHexcode()}");
+        }
+
+        [TestMethod]
+        public void ErfcRoundsNegativeArgumentsNearOneTest() {
+            // Near zero, erf(x) is 2*x/sqrt(pi). This puts the complement near the midpoint above one.
+            MultiPrecision<Pow2.N8> rootPi = MultiPrecision<Pow2.N8>.Sqrt(MultiPrecision<Pow2.N8>.Pi);
+            MultiPrecision<Pow2.N4> cutoff = MultiPrecision<Pow2.N8>.Ldexp(rootPi, -MultiPrecision<Pow2.N4>.Bits - 1).Convert<Pow2.N4>();
+            foreach (MultiPrecision<Pow2.N4> x in TestTool.EnumerateNeighbor(cutoff, 1)) {
+                MultiPrecision<Pow2.N4> expected = (1 + ErfTaylorReference(x)).Convert<Pow2.N4>();
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Erfc(-x), x.ToHexcode());
+            }
+        }
+
+        [TestMethod]
+        public void ErfcAtTailUnderflowBoundaryTest() {
+            MultiPrecision<Pow2.N4> epsilon = MultiPrecision<Pow2.N4>.Epsilon;
+            MultiPrecision<Pow2.N4> cutoff = InverseErfcAsymptoticReference(epsilon.Convert<Pow2.N16>()).Convert<Pow2.N4>();
+            long exponent = epsilon.Exponent;
+            MultiPrecision<Pow2.N16> logScale = exponent * MultiPrecision<Pow2.N16>.Ln2;
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.Erfc(MultiPrecision<Pow2.N4>.BitDecrement(cutoff)) >= epsilon);
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Erfc(MultiPrecision<Pow2.N4>.BitIncrement(cutoff))));
+
+            foreach (MultiPrecision<Pow2.N4> x in TestTool.EnumerateNeighbor(cutoff, 1)) {
+                MultiPrecision<Pow2.N16> wide = x.Convert<Pow2.N16>();
+                MultiPrecision<Pow2.N16> scaled = MultiPrecision<Pow2.N16>.Exp(-wide * wide - logScale)
+                    * ScaledErfcAsymptoticReference(wide);
+                MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N16>.Ldexp(scaled, exponent).Convert<Pow2.N4>();
+                MultiPrecision<Pow2.N4> actual = MultiPrecision<Pow2.N4>.Erfc(x);
+                Assert.AreEqual(Sign.Plus, actual.Sign);
+                Assert.AreEqual(expected, actual, x.ToHexcode());
+            }
+        }
+
+        [TestMethod]
         public void ErfcIsIndependentOfCultureTest() {
             CultureInfo original = CultureInfo.CurrentCulture;
 
@@ -680,24 +734,28 @@ namespace MultiPrecisionTest.Functions {
             foreach (MultiPrecision<N> x in new[] {
                 MultiPrecision<N>.BitDecrement(boundary), boundary, MultiPrecision<N>.BitIncrement(boundary), 12,
             }) {
-                // Integrate the series for exp(-t*t) at higher precision as a reference for erfc.
-                MultiPrecision<Pow2.N32> wide = x.Convert<Pow2.N32>();
-                MultiPrecision<Pow2.N32> square = wide * wide;
-                MultiPrecision<Pow2.N32> power = 1, sum = 1;
-
-                for (long n = 1; ; n++) {
-                    power *= -square / n;
-                    MultiPrecision<Pow2.N32> term = power / (2L * n + 1L);
-                    sum += term;
-                    if (term.Exponent < -MultiPrecision<Pow2.N32>.Bits) {
-                        break;
-                    }
-                }
-
-                MultiPrecision<Pow2.N32> erf = 2L * wide * sum / MultiPrecision<Pow2.N32>.Sqrt(MultiPrecision<Pow2.N32>.Pi);
+                MultiPrecision<Pow2.N32> erf = ErfTaylorReference(x);
                 Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(erf.Convert<N>(), MultiPrecision<N>.Erf(x), 2), $"erf({x.ToHexcode()})");
                 Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits((1L - erf).Convert<N>(), MultiPrecision<N>.Erfc(x), 2), $"erfc({x.ToHexcode()})");
             }
+        }
+
+        private static MultiPrecision<Pow2.N32> ErfTaylorReference<N>(MultiPrecision<N> x) where N : struct, IConstant {
+            // Integrate the series for exp(-t*t) at higher precision.
+            MultiPrecision<Pow2.N32> wide = x.Convert<Pow2.N32>();
+            MultiPrecision<Pow2.N32> square = wide * wide;
+            MultiPrecision<Pow2.N32> power = 1, sum = 1;
+
+            for (long n = 1; ; n++) {
+                power *= -square / n;
+                MultiPrecision<Pow2.N32> term = power / (2L * n + 1L);
+                sum += term;
+                if (term.Exponent < -MultiPrecision<Pow2.N32>.Bits) {
+                    break;
+                }
+            }
+
+            return 2L * wide * sum / MultiPrecision<Pow2.N32>.Sqrt(MultiPrecision<Pow2.N32>.Pi);
         }
 
         [TestMethod]

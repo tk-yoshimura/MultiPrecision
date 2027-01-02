@@ -18,15 +18,26 @@ namespace MultiPrecision {
                 return x0;
             }
 
-            MultiPrecision<N> dx = f(x0) / df(x0);
+            MultiPrecision<N> y = f(x0);
+            if (MultiPrecision<N>.IsZero(y)) {
+                return x0;
+            }
+            MultiPrecision<N> dx = y / df(x0);
             MultiPrecision<N> x = x0 - dx;
+            if ((x_min != null && x < x_min) || (x_max != null && x > x_max)) {
+                return MultiPrecision<N>.NaN;
+            }
 
             Sign prev_sign = dx.Sign;
             int overshoots = 0;
 
             int iter = 0;
             while ((max_iterations < 0 || iter < max_iterations) && !MultiPrecision<N>.IsZero(dx) && MultiPrecision<N>.IsFinite(dx) && x.Exponent - dx.Exponent <= MultiPrecision<N>.Bits) {
-                dx = f(x) / df(x);
+                y = f(x);
+                if (MultiPrecision<N>.IsZero(y)) {
+                    return x;
+                }
+                dx = y / df(x);
 
                 x -= dx;
 

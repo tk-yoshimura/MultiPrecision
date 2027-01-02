@@ -6,6 +6,9 @@ namespace MultiPrecision {
 
     public sealed partial class MultiPrecision<N> {
 
+        // Below 2^26, x*log2(x) is below the maximum finite binary exponent.
+        private const int GammaLargeArgumentExponent = 26;
+
         public static MultiPrecision<N> Gamma(MultiPrecision<N> x) {
             if (IsNaN(x) || (x.Sign == Sign.Minus && !IsFinite(x))) {
                 return NaN;
@@ -16,6 +19,12 @@ namespace MultiPrecision {
             }
             if (!IsFinite(x)) {
                 return PositiveInfinity;
+            }
+
+            // Select the large path when either x or its reflected argument 1-x reaches the cutoff.
+            if (x.Exponent >= GammaLargeArgumentExponent ||
+                (x.Exponent == GammaLargeArgumentExponent - 1 && x <= 1L - (1L << GammaLargeArgumentExponent))) {
+                return GammaAtLargeArgument(x);
             }
 
             if (x.Sign == Sign.Minus || x.Exponent < -1) {
@@ -65,10 +74,14 @@ namespace MultiPrecision {
             }
 
             if (x.Exponent < -1) {
+                if (x.Exponent == Epsilon.Exponent) {
+                    // LogGamma(1 + x) is negligible here by the recurrence.
+                    return -Log(x);
+                }
                 return Log(Gamma(x));
             }
 
-            if ((x - 1).Exponent <= -Bits / 8) {
+            if ((x - 1).Exponent < -Bits / 8) {
                 x -= 1;
 
                 return x * (-226800 * EulerGamma
@@ -105,16 +118,42 @@ namespace MultiPrecision {
 
                 return y;
             }
-            else {
-                MultiPrecision<SterlingExpand<N>> z_ex = x.Convert<SterlingExpand<N>>();
-
-                MultiPrecision<SterlingExpand<N>> p = (z_ex - MultiPrecision<SterlingExpand<N>>.Point5) * MultiPrecision<SterlingExpand<N>>.Log(z_ex);
-                MultiPrecision<SterlingExpand<N>> s = SterlingTerm(z_ex);
-
-                MultiPrecision<SterlingExpand<N>> y = Consts.Gamma.Sterling.LogBias - z_ex + p + s;
-
-                return y.Convert<N>();
+            if (x.Exponent >= GammaLargeArgumentExponent) {
+                return LogGammaStirling(x.Convert<Plus2<N>>()).Convert<N>();
             }
+
+            return LogGammaStirling(x.Convert<SterlingExpand<N>>()).Convert<N>();
+        }
+
+        private static MultiPrecision<N> GammaAtLargeArgument(MultiPrecision<N> x) {
+            MultiPrecision<Plus2<N>> z = x.Convert<Plus2<N>>();
+            if (x.Sign == Sign.Plus) {
+                return GammaFromLogMagnitude(LogGammaStirling(z));
+            }
+
+            MultiPrecision<Plus2<N>> sinpi = MultiPrecision<Plus2<N>>.SinPi(z);
+            if (MultiPrecision<Plus2<N>>.IsZero(sinpi)) {
+                return NaN;
+            }
+
+            MultiPrecision<Plus2<N>> logMagnitude =
+                MultiPrecision<Plus2<N>>.Log(MultiPrecision<Plus2<N>>.Pi / MultiPrecision<Plus2<N>>.Abs(sinpi))
+                - LogGammaStirling(1L - z);
+            MultiPrecision<N> magnitude = GammaFromLogMagnitude(logMagnitude);
+            return sinpi.Sign == Sign.Minus ? -magnitude : magnitude;
+        }
+
+        private static MultiPrecision<N> GammaFromLogMagnitude(MultiPrecision<Plus2<N>> logMagnitude) {
+            return MultiPrecision<Plus2<N>>.Pow2Core<N>(logMagnitude * MultiPrecision<Plus2<N>>.LbE);
+        }
+
+        private static MultiPrecision<W> LogGammaStirling<W>(MultiPrecision<W> x) where W : struct, IConstant {
+            MultiPrecision<W> bias = Consts.Gamma.Sterling.LogBias.Convert<W>();
+            MultiPrecision<W> log = MultiPrecision<W>.Log(x);
+            MultiPrecision<W> correction = SterlingTerm(x.Convert<SterlingExpand<N>>()).Convert<W>();
+
+            // Include the dominant subtraction before multiplication so the product can stay finite.
+            return x * (log - 1) + (bias - log / 2 + correction);
         }
 
         private static MultiPrecision<LanczosExpand<N>> LanczosAg(MultiPrecision<N> z) {

@@ -16,20 +16,8 @@ namespace MultiPrecision {
             if (!IsFinite(x)) {
                 return x.Sign == Sign.Plus ? 1 : -1;
             }
-            if (x.Sign == Sign.Minus) {
-                return -Erf(Abs(x));
-            }
-
-            if (x.Exponent < Consts.Erf.ExponentThreshold) {
-                MultiPrecision<Plus4<N>> y = ErfTaylorSeriesApprox(x);
-
-                return y.Convert<N>();
-            }
-            else {
-                MultiPrecision<Plus4<N>> y = ErfcContinuedFraction(x, relativeAccuracy: false);
-
-                return (1 - y).Convert<N>();
-            }
+            MultiPrecision<N> magnitude = ErfPositive(Abs(x)).Convert<N>();
+            return CopySign(magnitude, x);
         }
 
         public static MultiPrecision<N> Erfc(MultiPrecision<N> x) {
@@ -43,7 +31,7 @@ namespace MultiPrecision {
                 return x.Sign == Sign.Plus ? 0 : 2;
             }
             if (x.Sign == Sign.Minus) {
-                return 1 + Erf(Abs(x));
+                return (1 + ErfPositive(Abs(x))).Convert<N>();
             }
             // For x >= 2^16, erfc(x) < exp(-x*x) is below the exponent range.
             if (x.Exponent >= 16) {
@@ -61,6 +49,14 @@ namespace MultiPrecision {
 
                 return y.Convert<N>();
             }
+        }
+
+        private static MultiPrecision<Plus4<N>> ErfPositive(MultiPrecision<N> x) {
+            if (x.Exponent < Consts.Erf.ExponentThreshold) {
+                return ErfTaylorSeriesApprox(x);
+            }
+
+            return 1 - ErfcContinuedFraction(x, relativeAccuracy: false);
         }
 
         private static MultiPrecision<Plus4<N>> ErfTaylorSeriesApprox(MultiPrecision<N> z) {
@@ -95,6 +91,10 @@ namespace MultiPrecision {
             }
 
             long requiredBits = (relativeAccuracy ? Bits : Math.Max(0L, Bits + decay.Exponent)) + 8L;
+            return (wide * decay * Consts.Erf.C) * ErfcContinuedFractionRatio(square, requiredBits);
+        }
+
+        private static MultiPrecision<Plus4<N>> ErfcContinuedFractionRatio(MultiPrecision<Plus4<N>> square, long requiredBits) {
             MultiPrecision<Plus4<N>> previousNumerator = 0, previousDenominator = 1;
             MultiPrecision<Plus4<N>> numerator = 1, denominator = square;
             bool converged = false;
@@ -140,7 +140,7 @@ namespace MultiPrecision {
                 }
             }
 
-            return (wide * decay * Consts.Erf.C) * (numerator / denominator);
+            return numerator / denominator;
         }
 
         private static partial class Consts {
@@ -153,8 +153,8 @@ namespace MultiPrecision {
                 static Erf() {
                     if (Length > 260) {
                         throw new ArgumentOutOfRangeException(
-                            "In the erf function, the calculation is invalid for precision greater than 260 in length.",
-                            nameof(N)
+                            nameof(N),
+                            "In the erf function, the calculation is invalid for precision greater than 260 in length."
                         );
                     }
 

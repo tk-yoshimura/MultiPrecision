@@ -23,7 +23,7 @@ namespace MultiPrecision {
                 throw new ArgumentOutOfRangeException($"{nameof(n)},{nameof(m)}", $"{nameof(n)}>={nameof(m)}>=1");
             }
 
-            if ((checked(m + n) & 1) == 1) {
+            if (((m ^ n) & 1) != 0) {
                 return 0;
             }
             if (m == 1) {

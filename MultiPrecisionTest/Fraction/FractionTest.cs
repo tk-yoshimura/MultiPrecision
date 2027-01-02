@@ -1,9 +1,38 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MultiPrecision;
+using System;
 
 namespace MultiPrecisionTest.Fractions {
     [TestClass]
     public partial class FractionTest {
+        [TestMethod]
+        public void EqualsUsesReducedNumeratorAndDenominatorTest() {
+            Fraction value = new(2, -4);
+            Fraction equivalent = new(-1, 2);
+
+            Assert.IsTrue(value.Equals(equivalent));
+            Assert.AreEqual(value.GetHashCode(), equivalent.GetHashCode());
+            Assert.IsFalse(value.Equals(new Fraction(1, 2)));
+            Assert.IsFalse(value.Equals(new Fraction(-1, 3)));
+            Assert.IsFalse(value.Equals(null));
+            Assert.IsFalse(value.Equals(-0.5));
+        }
+
+        [TestMethod]
+        [DataRow(6, 3, "2")]
+        [DataRow(-6, -4, "3/2")]
+        [DataRow(0, -4, "0")]
+        public void ToStringFormatsReducedFractionTest(int numerator, int denominator, string expected) {
+            Assert.AreEqual(expected, new Fraction(numerator, denominator).ToString());
+        }
+
+        [TestMethod]
+        [DataRow(0)]
+        [DataRow(1)]
+        public void CreateRejectsZeroDenominatorTest(int numerator) {
+            Assert.ThrowsExactly<DivideByZeroException>(() => new Fraction(numerator, 0));
+        }
+
         [TestMethod]
         public void CreateTest() {
             Fraction v1 = new(6, 12);

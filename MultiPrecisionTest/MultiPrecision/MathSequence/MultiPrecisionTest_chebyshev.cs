@@ -36,5 +36,24 @@ namespace MultiPrecisionTest.Sequences {
             Assert.AreEqual(0, MultiPrecision<Pow2.N8>.ChebyshevCoef(4, 3));
             Assert.AreEqual(4, MultiPrecision<Pow2.N8>.ChebyshevCoef(4, 4));
         }
+
+        [TestMethod]
+        [DataRow(0, 1)]
+        [DataRow(1, 0)]
+        [DataRow(1, 2)]
+        public void ChebyshevCoefRejectsInvalidIndicesTest(int n, int m) {
+            ArgumentOutOfRangeException exception = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+                MultiPrecision<Pow2.N8>.ChebyshevCoef(n, m));
+            Assert.AreEqual("n,m", exception.ParamName);
+        }
+
+        [TestMethod]
+        [DataRow(int.MaxValue - 2, 1, 1)]
+        [DataRow(int.MaxValue - 1, 1, 0)]
+        [DataRow(int.MaxValue, 1, -1)]
+        [DataRow(int.MaxValue, 2, 0)]
+        public void ChebyshevCoefAtInt32LimitTest(int n, int m, int expected) {
+            Assert.AreEqual((MultiPrecision<Pow2.N8>)expected, MultiPrecision<Pow2.N8>.ChebyshevCoef(n, m));
+        }
     }
 }

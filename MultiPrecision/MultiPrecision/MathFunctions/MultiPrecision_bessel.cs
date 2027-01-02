@@ -5,6 +5,9 @@ namespace MultiPrecision {
 
     public sealed partial class MultiPrecision<N> {
 
+        private const int BesselThreeHalvesSeriesExponent = -8;
+        private const int BesselILargeArgumentExponent = 30;
+
         public static MultiPrecision<N> BesselJ(MultiPrecision<N> nu, MultiPrecision<N> x) {
             if (Abs(nu) > 64) {
                 throw new ArgumentOutOfRangeException(
@@ -39,6 +42,14 @@ namespace MultiPrecision {
 
             if (nu - Point5 == Floor(nu)) {
                 long n = (long)Floor(nu);
+
+                if (n == 1 && x.Exponent < BesselThreeHalvesSeriesExponent) {
+                    if (IsZero(x)) {
+                        return Zero;
+                    }
+                    // sin(x)/x - cos(x) loses leading bits for small x.
+                    return MultiPrecision<Plus2<N>>.BesselJNearZero(nu.Convert<Plus2<N>>(), x.Convert<Plus2<N>>()).Convert<N>();
+                }
 
                 if (n >= -2 && n < 2) {
                     MultiPrecision<Plus1<N>> x_ex = x.Convert<Plus1<N>>();
@@ -86,6 +97,20 @@ namespace MultiPrecision {
                 return NaN;
             }
 
+            if (IsZero(x)) {
+                if (nu == Truncate(nu)) {
+                    bool odd = ((long)nu & 1L) != 0;
+                    return odd && x.Sign != nu.Sign ? PositiveInfinity : NegativeInfinity;
+                }
+                if (nu.Sign == Sign.Plus) {
+                    return NegativeInfinity;
+                }
+
+                // Use the connection formula for a negative order and the right-hand limits at zero.
+                (MultiPrecision<N> sin, MultiPrecision<N> cos) = SinCosPi(-nu);
+                return IsZero(cos) ? CopySign(Zero, sin) : CopySign(PositiveInfinity, -cos);
+            }
+
             if (x.Sign == Sign.Minus) {
                 if (nu != Truncate(nu)) {
                     return NaN;
@@ -110,15 +135,14 @@ namespace MultiPrecision {
             if (nu - Point5 == Floor(nu)) {
                 long n = (long)Floor(nu);
 
-                if (n >= -2 && n < 2) {
+                if (n == -2) {
+                    return -BesselJ(1.5, x);
+                }
+
+                if (n >= -1 && n < 2) {
                     MultiPrecision<Plus1<N>> x_ex = x.Convert<Plus1<N>>();
                     MultiPrecision<Plus1<N>> envelope = MultiPrecision<Plus1<N>>.Sqrt(2 / (MultiPrecision<Plus1<N>>.Pi * x_ex));
 
-                    if (n == -2) {
-                        MultiPrecision<N> y = -(envelope * (MultiPrecision<Plus1<N>>.Sin(x_ex) / x_ex - MultiPrecision<Plus1<N>>.Cos(x_ex))).Convert<N>();
-
-                        return IsNaN(y) ? 0 : y;
-                    }
                     if (n == -1) {
                         MultiPrecision<N> y = (envelope * MultiPrecision<Plus1<N>>.Sin(x_ex)).Convert<N>();
 
@@ -152,16 +176,39 @@ namespace MultiPrecision {
                     "In the calculation of the Bessel function, nu with an absolute value greater than 64 is not supported."
                 );
             }
-            if (IsNaN(nu) || IsNaN(x) || x.Sign == Sign.Minus) {
+            if (IsNaN(nu) || !(x >= Zero)) {
                 return NaN;
+            }
+
+            if (IsZero(x)) {
+                if (IsZero(nu)) {
+                    return One;
+                }
+                if (nu.Sign == Sign.Plus || nu == Truncate(nu)) {
+                    return Zero;
+                }
+
+                return CopySign(PositiveInfinity, SinPi(-nu));
+            }
+            if (!IsFinite(x)) {
+                return PositiveInfinity;
             }
 
             if (nu.Sign == Sign.Minus && nu == Truncate(nu)) {
                 return BesselI(Abs(nu), x);
             }
 
+            if (x.Exponent >= BesselILargeArgumentExponent) {
+                return BesselILimit(nu, x);
+            }
+
             if (nu - Point5 == Floor(nu)) {
                 long n = (long)Floor(nu);
+
+                if (n == 1 && x.Exponent < BesselThreeHalvesSeriesExponent) {
+                    // cosh(x) - sinh(x)/x has the same cancellation as J_(3/2).
+                    return BesselINearZero(nu, x);
+                }
 
                 if (n >= -2 && n < 2) {
                     MultiPrecision<Plus1<N>> x_ex = x.Convert<Plus1<N>>();
@@ -174,14 +221,10 @@ namespace MultiPrecision {
                         return (r * MultiPrecision<Plus1<N>>.Cosh(x_ex)).Convert<N>();
                     }
                     if (n == 0) {
-                        MultiPrecision<N> y = (r * MultiPrecision<Plus1<N>>.Sinh(x_ex)).Convert<N>();
-
-                        return IsNormal(y) ? y : 0;
+                        return (r * MultiPrecision<Plus1<N>>.Sinh(x_ex)).Convert<N>();
                     }
                     if (n == 1) {
-                        MultiPrecision<N> y = -(r * (MultiPrecision<Plus1<N>>.Sinh(x_ex) / x_ex - MultiPrecision<Plus1<N>>.Cosh(x_ex))).Convert<N>();
-
-                        return IsNormal(y) ? y : 0;
+                        return (r * (MultiPrecision<Plus1<N>>.Cosh(x_ex) - MultiPrecision<Plus1<N>>.Sinh(x_ex) / x_ex)).Convert<N>();
                     }
                 }
             }
@@ -559,6 +602,13 @@ namespace MultiPrecision {
                 if (MultiPrecision<Plus4<N>>.IsZero(c) || x.Exponent - c.Exponent > MultiPrecision<Plus1<N>>.Bits) {
                     break;
                 }
+            }
+
+            if (z.Exponent >= BesselILargeArgumentExponent) {
+                // Combine the exponential and its scaling factor before applying the exponent range.
+                MultiPrecision<Plus4<N>> exponent = z_ex * MultiPrecision<Plus4<N>>.LbE + MultiPrecision<Plus4<N>>.Log2(x)
+                    - (MultiPrecision<Plus4<N>>.Log2(2 * MultiPrecision<Plus4<N>>.Pi) + MultiPrecision<Plus4<N>>.Log2(z_ex)) / 2;
+                return MultiPrecision<Plus4<N>>.Pow2Core<N>(exponent);
             }
 
             MultiPrecision<Plus1<N>> z_ex1 = z.Convert<Plus1<N>>();

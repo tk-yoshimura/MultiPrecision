@@ -348,6 +348,21 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        [DataRow(1)]
+        [DataRow(2)]
+        [DataRow(3)]
+        public void DigammaAtNegativeHalfIntegersTest(int n) {
+            // Reflection at a half-integer has no cotangent term. Apply the recurrence to psi(1/2).
+            MultiPrecision<Pow2.N8> expected = -MultiPrecision<Pow2.N8>.EulerGamma - 2 * MultiPrecision<Pow2.N8>.Ln2;
+            for (long k = 0; k < n; k++) {
+                expected += (MultiPrecision<Pow2.N8>)2 / (2 * k + 1);
+            }
+
+            MultiPrecision<Pow2.N4> x = MultiPrecision<Pow2.N4>.Point5 - n;
+            Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected.Convert<Pow2.N4>(), MultiPrecision<Pow2.N4>.Digamma(x), 2));
+        }
+
+        [TestMethod]
         public void DigammaAtAsymptoticCorrectionUnderflowTest() {
             // For x = 2^e, the leading series term 1/(12*x^2) has exponent -2*e - 4.
             long last = -(MultiPrecision<Pow2.N4>.Epsilon.Exponent + 4) / 2;

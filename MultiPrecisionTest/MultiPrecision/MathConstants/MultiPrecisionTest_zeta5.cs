@@ -36,5 +36,13 @@ namespace MultiPrecisionTest.Constants {
 
             Console.WriteLine(MultiPrecision<Pow2.N1024>.Zeta5.ToHexcode());
         }
+
+        [TestMethod]
+        public void Zeta5TableBoundaryTest() {
+            Assert.AreEqual(1.03692775514336993, (double)MultiPrecision<N1040>.Zeta5);
+            ArgumentOutOfRangeException exception = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+                _ = MultiPrecision<Plus1<N1040>>.Zeta5);
+            Assert.AreEqual("Length", exception.ParamName);
+        }
     }
 }
