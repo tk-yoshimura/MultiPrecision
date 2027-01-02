@@ -2,7 +2,7 @@
 
 ## Issue details
 
-On the first `Erfc(8)` call at `Pow2.N4` under `fr-FR`, [the convergence-table initializer](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_erf.cs#L202) threw `TypeInitializationException`. The inner exception was `FormatException` when parsing `2.0`. [The embedded CSV](../MultiPrecision/Resources/erfc_convergence_table.csv#L2) uses a fixed decimal point, so the calculation should give the same result as under invariant culture.
+On the first `Erfc(8)` call at `Pow2.N4` under `fr-FR`, the former `ErfcConvergenceTable` initializer threw `TypeInitializationException`. The inner exception was `FormatException` when parsing `2.0`. The embedded `erfc_convergence_table.csv` used a fixed decimal point, so the calculation should give the same result as under invariant culture.
 
 ## Issue level B
 
@@ -18,4 +18,4 @@ Pass `CultureInfo.InvariantCulture` to the numeric parsers. Verify the first cal
 
 ## Resolution status
 
-Resolved. [ErfcConvergenceTableUsesInvariantCultureTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_erf.cs#L659) passed in the focused Debug run and matched the invariant-culture result.
+Resolved initially by parsing with invariant culture. The [forward continued fraction](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_erf.cs#L87) now determines convergence during evaluation, and the CSV has been removed. [ErfcIsIndependentOfCultureTest](../MultiPrecisionTest/MultiPrecision/MathFunctions/MultiPrecisionTest_erf.cs#L657) still checks that the public result agrees under both cultures.

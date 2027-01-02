@@ -3,8 +3,6 @@ using MultiPrecision;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Reflection;
-using System.Runtime.Loader;
 
 namespace MultiPrecisionTest.Functions {
     public partial class MultiPrecisionTest {
@@ -656,28 +654,49 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
-        public void ErfcConvergenceTableUsesInvariantCultureTest() {
+        public void ErfcIsIndependentOfCultureTest() {
             CultureInfo original = CultureInfo.CurrentCulture;
-            AssemblyLoadContext isolated = new(nameof(ErfcConvergenceTableUsesInvariantCultureTest), isCollectible: true);
 
             try {
                 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-                double expected = (double)MultiPrecision<Pow2.N4>.Erfc(8);
+                MultiPrecision<Pow2.N4> expected = MultiPrecision<Pow2.N4>.Erfc(8);
 
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
-                // A fresh assembly forces the convergence table to initialize under this culture.
-                Assembly assembly = isolated.LoadFromAssemblyPath(typeof(MultiPrecision<>).Assembly.Location);
-                Type precision = assembly.GetType(typeof(Pow2.N4).FullName, throwOnError: true);
-                Type number = assembly.GetType(typeof(MultiPrecision<>).FullName, throwOnError: true).MakeGenericType(precision);
-                object x = number.GetMethod(nameof(MultiPrecision<Pow2.N4>.Parse), [typeof(string)]).Invoke(null, ["8"]);
-                object tail = number.GetMethod(nameof(MultiPrecision<Pow2.N4>.Erfc)).Invoke(null, [x]);
-                double actual = (double)number.GetMethod(nameof(MultiPrecision<Pow2.N4>.ToDouble)).Invoke(tail, null);
-
-                Assert.AreEqual(expected, actual);
+                Assert.AreEqual(expected, MultiPrecision<Pow2.N4>.Erfc(8));
             }
             finally {
                 CultureInfo.CurrentCulture = original;
-                isolated.Unload();
+            }
+        }
+
+        [TestMethod]
+        public void ErfContinuedFractionAtTaylorBoundaryTest() {
+            CheckErfContinuedFraction<Pow2.N4>();
+            CheckErfContinuedFraction<Pow2.N16>();
+        }
+
+        private static void CheckErfContinuedFraction<N>() where N : struct, IConstant {
+            MultiPrecision<N> boundary = 8;
+            foreach (MultiPrecision<N> x in new[] {
+                MultiPrecision<N>.BitDecrement(boundary), boundary, MultiPrecision<N>.BitIncrement(boundary), 12,
+            }) {
+                // Integrate the series for exp(-t*t) at higher precision as a reference for erfc.
+                MultiPrecision<Pow2.N32> wide = x.Convert<Pow2.N32>();
+                MultiPrecision<Pow2.N32> square = wide * wide;
+                MultiPrecision<Pow2.N32> power = 1, sum = 1;
+
+                for (long n = 1; ; n++) {
+                    power *= -square / n;
+                    MultiPrecision<Pow2.N32> term = power / (2L * n + 1L);
+                    sum += term;
+                    if (term.Exponent < -MultiPrecision<Pow2.N32>.Bits) {
+                        break;
+                    }
+                }
+
+                MultiPrecision<Pow2.N32> erf = 2L * wide * sum / MultiPrecision<Pow2.N32>.Sqrt(MultiPrecision<Pow2.N32>.Pi);
+                Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(erf.Convert<N>(), MultiPrecision<N>.Erf(x), 2), $"erf({x.ToHexcode()})");
+                Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits((1L - erf).Convert<N>(), MultiPrecision<N>.Erfc(x), 2), $"erfc({x.ToHexcode()})");
             }
         }
 
