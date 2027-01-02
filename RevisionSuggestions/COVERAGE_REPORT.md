@@ -146,11 +146,6 @@ Bessel results come from the N4/N5 Release run. The N4 comparison suites use N5 
 | `BesselKNonIntegerNu` | 100.0% (8/8) | [MultiPrecision_bessel.cs](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_bessel.cs#L646) |
 | `BesselKLimit` | 100.0% (6/6) | [MultiPrecision_bessel.cs](../MultiPrecision/MultiPrecision/MathFunctions/MultiPrecision_bessel.cs#L741) |
 
-## Measurement artifacts
-
-- Debug [Cobertura](../TestResults/coverage-after/MultiPrecisionTest-6556ffd-20270102-212126/25b12643-ceb2-42e9-9c77-6ddca4b0fcb0/coverage.cobertura.xml) · [TRX](../TestResults/coverage-after/MultiPrecisionTest-6556ffd-20270102-212126/full.trx) · [test log](../TestResults/coverage-after/MultiPrecisionTest-6556ffd-20270102-212126/test.log)
-- Bessel N4/N5 [Cobertura](../TestResults/coverage-after/MultiPrecisionBesselTest-N5-6556ffd-20270102-212204/a0d5b64d-3746-4da4-a784-03a1de28439a/coverage.cobertura.xml) · [TRX](../TestResults/coverage-after/MultiPrecisionBesselTest-N5-6556ffd-20270102-212204/n5.trx) · [test log](../TestResults/coverage-after/MultiPrecisionBesselTest-N5-6556ffd-20270102-212204/test.log)
-
 ## Open edge cases
 
 | Issue | Function | Finding |
