@@ -190,6 +190,25 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void Expm1AtNegativeSaturationBoundaryTest() {
+            CheckExpm1NegativeSaturation<Pow2.N4>();
+            CheckExpm1NegativeSaturation<Pow2.N8>();
+            CheckExpm1NegativeSaturation<Pow2.N16>();
+        }
+
+        private static void CheckExpm1NegativeSaturation<N>() where N : struct, IConstant {
+            MultiPrecision<N> minusOne = MultiPrecision<N>.MinusOne;
+            MultiPrecision<N> towardZero = MultiPrecision<N>.BitIncrement(minusOne);
+
+            // The midpoint between -1 and its neighbor toward zero is -1 + 2^(-Bits-1).
+            MultiPrecision<Plus4<N>> cutoff = -(MultiPrecision<N>.Bits + 1L) * MultiPrecision<Plus4<N>>.Ln2;
+            foreach (MultiPrecision<N> x in TestTool.EnumerateNeighbor(cutoff.Convert<N>(), 1)) {
+                MultiPrecision<N> expected = x.Convert<Plus4<N>>() <= cutoff ? minusOne : towardZero;
+                Assert.AreEqual(expected, MultiPrecision<N>.Expm1(x), $"x={x.ToHexcode()}");
+            }
+        }
+
+        [TestMethod]
         public void ExpAtOutputMidpointsNearOneTest() {
             MultiPrecision<Pow2.N4> one = MultiPrecision<Pow2.N4>.One;
             MultiPrecision<Pow2.N4> previous = MultiPrecision<Pow2.N4>.BitDecrement(one);

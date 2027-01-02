@@ -606,6 +606,28 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void TanPiAccuracyOnEitherSideOfHalfIntegerPolesTest() {
+            MultiPrecision<Pow2.N4> large = MultiPrecision<Pow2.N4>.Ldexp(1, MultiPrecision<Pow2.N4>.Bits - 3);
+            MultiPrecision<Pow2.N4>[] poles = [0.5, 1.5, large + 0.5];
+
+            foreach (MultiPrecision<Pow2.N4> pole in poles) {
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPositiveInfinity(MultiPrecision<Pow2.N4>.TanPi(pole)));
+                Assert.IsTrue(MultiPrecision<Pow2.N4>.IsNegativeInfinity(MultiPrecision<Pow2.N4>.TanPi(-pole)));
+                foreach (MultiPrecision<Pow2.N4> x in new[] { MultiPrecision<Pow2.N4>.BitDecrement(pole), MultiPrecision<Pow2.N4>.BitIncrement(pole) }) {
+                    MultiPrecision<Plus4<Pow2.N4>> offset = (x - pole).Convert<Plus4<Pow2.N4>>();
+
+                    // tan(pi*(pole + offset)) = -cot(pi*offset) for every half-integer pole.
+                    MultiPrecision<Plus4<Pow2.N4>> sine = PiSineTaylorReference(offset);
+                    MultiPrecision<Plus4<Pow2.N4>> cosine = PiSineTaylorReference(MultiPrecision<Plus4<Pow2.N4>>.Point5 - offset);
+                    MultiPrecision<Pow2.N4> expected = (-cosine / sine).Convert<Pow2.N4>();
+
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expected, MultiPrecision<Pow2.N4>.TanPi(x), 1), $"x={x.ToHexcode()}");
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(-expected, MultiPrecision<Pow2.N4>.TanPi(-x), 1), $"x={(-x).ToHexcode()}");
+                }
+            }
+        }
+
+        [TestMethod]
         public void SinCosPiMatchesSeparateCallsTest() {
             MultiPrecision<Pow2.N8> epsilon = MultiPrecision<Pow2.N8>.Epsilon;
             MultiPrecision<Pow2.N8> max = MultiPrecision<Pow2.N8>.MaxValue;

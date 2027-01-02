@@ -425,6 +425,32 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void Atan2NearEqualMagnitudesAcrossQuadrantsTest() {
+            long nearMinimum = MultiPrecision<Pow2.N4>.Epsilon.Exponent + 1;
+            long maximum = MultiPrecision<Pow2.N4>.MaxValue.Exponent;
+            MultiPrecision<Pow2.N8> pi = MultiPrecision<Pow2.N8>.Pi;
+
+            foreach (long scale in new[] { nearMinimum, 0L, maximum }) {
+                MultiPrecision<Pow2.N4> x = MultiPrecision<Pow2.N4>.Ldexp(1, scale);
+                foreach (MultiPrecision<Pow2.N4> ratio in TestTool.EnumerateNeighbor(MultiPrecision<Pow2.N4>.One, 2)) {
+                    MultiPrecision<Pow2.N4> y = MultiPrecision<Pow2.N4>.Ldexp(ratio, scale);
+                    MultiPrecision<Pow2.N8> wide = ratio.Convert<Pow2.N8>();
+
+                    // atan(r) = pi/4 + atan((r - 1)/(r + 1)). At these inputs the cubic term
+                    // of the small arctangent is below the precision of the reference.
+                    MultiPrecision<Pow2.N8> acute = pi / 4 + (wide - 1) / (wide + 1);
+                    MultiPrecision<Pow2.N4> expectedRight = acute.Convert<Pow2.N4>();
+                    MultiPrecision<Pow2.N4> expectedLeft = (pi - acute).Convert<Pow2.N4>();
+
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expectedRight, MultiPrecision<Pow2.N4>.Atan2(y, x), 2), $"Quadrant I, {y.ToHexcode()}");
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(expectedLeft, MultiPrecision<Pow2.N4>.Atan2(y, -x), 2), $"Quadrant II, {y.ToHexcode()}");
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(-expectedLeft, MultiPrecision<Pow2.N4>.Atan2(-y, -x), 2), $"Quadrant III, {y.ToHexcode()}");
+                    Assert.IsTrue(MultiPrecision<Pow2.N4>.NearlyEqualBits(-expectedRight, MultiPrecision<Pow2.N4>.Atan2(-y, x), 2), $"Quadrant IV, {y.ToHexcode()}");
+                }
+            }
+        }
+
+        [TestMethod]
         public void AsinUnnormalValueTest() {
             MultiPrecision<Pow2.N8>[] vs = [
                 MultiPrecision<Pow2.N8>.NaN,

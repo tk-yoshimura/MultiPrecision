@@ -196,6 +196,32 @@ namespace MultiPrecisionTest.Functions {
         }
 
         [TestMethod]
+        public void TanhNearUnitMagnitudeDispatchTest() {
+            CheckTanhNearUnitMagnitude<Pow2.N4>();
+            CheckTanhNearUnitMagnitude<Pow2.N8>();
+            CheckTanhNearUnitMagnitude<Pow2.N16>();
+        }
+
+        private static void CheckTanhNearUnitMagnitude<N>() where N : struct, IConstant {
+            MultiPrecision<N> previousPositive = 0, previousReflectedNegative = 0;
+            foreach (MultiPrecision<N> x in TestTool.EnumerateNeighbor(MultiPrecision<N>.One, 8)) {
+                MultiPrecision<Plus4<N>> wide = x.Convert<Plus4<N>>();
+                MultiPrecision<Plus4<N>> exponential = MultiPrecision<Plus4<N>>.Exp(2 * wide);
+                MultiPrecision<N> expected = ((exponential - 1) / (exponential + 1)).Convert<N>();
+
+                MultiPrecision<N> positive = MultiPrecision<N>.Tanh(x);
+                MultiPrecision<N> reflectedNegative = -MultiPrecision<N>.Tanh(-x);
+                Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expected, positive, 2), $"x={x.ToHexcode()}");
+                Assert.IsTrue(MultiPrecision<N>.NearlyEqualBits(expected, reflectedNegative, 2), $"x={(-x).ToHexcode()}");
+                Assert.IsTrue(positive >= previousPositive, $"Positive inputs at x={x.ToHexcode()}");
+                Assert.IsTrue(reflectedNegative >= previousReflectedNegative, $"Negative inputs at x={(-x).ToHexcode()}");
+
+                previousPositive = positive;
+                previousReflectedNegative = reflectedNegative;
+            }
+        }
+
+        [TestMethod]
         public void TanhSaturationTest() {
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsMinusZero(MultiPrecision<Pow2.N4>.Tanh(MultiPrecision<Pow2.N4>.MinusZero)));
             Assert.IsTrue(MultiPrecision<Pow2.N4>.IsPlusZero(MultiPrecision<Pow2.N4>.Tanh(MultiPrecision<Pow2.N4>.PlusZero)));
